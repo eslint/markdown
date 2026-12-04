@@ -47,6 +47,27 @@ ruleTester.run("no-html", rule, {
 			options: [{ allowed: ["div"] }],
 		},
 		{
+			code: "<div><2foo></div>",
+			options: [{ allowed: ["div"] }],
+		},
+		{
+			code: "<div><-foo></div>",
+			options: [{ allowed: ["div"] }],
+		},
+		{
+			code: "<div><---></div>",
+			options: [{ allowed: ["div"] }],
+		},
+		{
+			// U+212A (Kelvin sign) folds to ASCII "k" under `iu` regex flag.
+			code: "<div><\u212A></div>",
+			options: [{ allowed: ["div"] }],
+		},
+		{
+			code: "<div><a\u212A></div>",
+			options: [{ allowed: ["div"] }],
+		},
+		{
 			code: "<DIV>Hello world!</DIV>",
 			options: [{ allowed: ["DIV"] }],
 		},
@@ -353,6 +374,72 @@ ruleTester.run("no-html", rule, {
 					data: {
 						name: "my--element",
 					},
+				},
+			],
+		},
+		{
+			code: "<my->",
+			errors: [
+				{
+					messageId: "disallowedElement",
+					line: 1,
+					column: 1,
+					endLine: 1,
+					endColumn: 6,
+					data: { name: "my-" },
+				},
+			],
+		},
+		{
+			code: "<a-->",
+			errors: [
+				{
+					messageId: "disallowedElement",
+					line: 1,
+					column: 1,
+					endLine: 1,
+					endColumn: 6,
+					data: { name: "a--" },
+				},
+			],
+		},
+		{
+			code: "<K>",
+			errors: [
+				{
+					messageId: "disallowedElement",
+					line: 1,
+					column: 1,
+					endLine: 1,
+					endColumn: 4,
+					data: { name: "K" },
+				},
+			],
+		},
+		{
+			code: "<x---part--2 />",
+			errors: [
+				{
+					messageId: "disallowedElement",
+					line: 1,
+					column: 1,
+					endLine: 1,
+					endColumn: 16,
+					data: { name: "x---part--2" },
+				},
+			],
+		},
+		{
+			code: "<my--element></my--element>\n<my---element></my---element>",
+			options: [{ allowed: ["my--element"] }],
+			errors: [
+				{
+					messageId: "disallowedElement",
+					line: 2,
+					column: 1,
+					endLine: 2,
+					endColumn: 15,
+					data: { name: "my---element" },
 				},
 			],
 		},
