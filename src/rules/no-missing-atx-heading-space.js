@@ -8,6 +8,8 @@
 //-----------------------------------------------------------------------------
 
 /**
+ * @import { Heading, Paragraph } from "mdast";
+ * @import { MarkdownSourceCode } from "../language/markdown-source-code.js";
  * @import { MarkdownRuleDefinition } from "../types.js";
  * @typedef {"missingSpace"} NoMissingAtxHeadingSpaceMessageIds
  * @typedef {[{ checkClosedHeadings?: boolean }]} NoMissingAtxHeadingSpaceOptions
@@ -22,6 +24,43 @@ const leadingAtxHeadingHashPattern =
 	/(?:^|(?<=[\r\n]))(?<hashes>#{1,6})(?:[^# \t]|$)/gu;
 const trailingAtxHeadingHashPattern =
 	/(?<![ \t])(?<spaces>[ \t]*)(?<=(?<!\\)(?:\\{2})*)(?<hashes>#+)[ \t]*$/u;
+
+/**
+ * Returns the text of a node with non-text inline children masked out.
+ * @param {Heading | Paragraph} node The node to get masked text for.
+ * @param {MarkdownSourceCode} sourceCode The source code object.
+ * @returns {string} The masked text.
+ */
+function getMaskedText(node, sourceCode) {
+	const text = sourceCode.getText(node);
+
+	if (!text.includes("#")) {
+		return text;
+	}
+
+	const nodeStartOffset = node.position.start.offset;
+	let maskedText = "";
+	let lastOffset = 0;
+
+	for (const child of node.children) {
+		if (
+			child.type === "text" ||
+			child.type === "break" ||
+			!child.position
+		) {
+			continue;
+		}
+
+		const [startOffset, endOffset] = sourceCode.getRange(child);
+		const start = startOffset - nodeStartOffset;
+		const end = endOffset - nodeStartOffset;
+
+		maskedText += text.slice(lastOffset, start) + "x".repeat(end - start);
+		lastOffset = end;
+	}
+
+	return lastOffset === 0 ? text : maskedText + text.slice(lastOffset);
+}
 
 //-----------------------------------------------------------------------------
 // Rule Definition
@@ -72,7 +111,7 @@ export default /** @satisfies {NoMissingAtxHeadingSpaceRuleDefinition} */ ({
 					return;
 				}
 
-				const text = sourceCode.getText(node);
+				const text = getMaskedText(node, sourceCode);
 				const match = trailingAtxHeadingHashPattern.exec(text);
 
 				if (match === null || match.index === 0) {
@@ -105,7 +144,7 @@ export default /** @satisfies {NoMissingAtxHeadingSpaceRuleDefinition} */ ({
 			},
 
 			paragraph(node) {
-				const text = sourceCode.getText(node);
+				const text = getMaskedText(node, sourceCode);
 
 				/** @type {RegExpExecArray | null} */
 				let match;
