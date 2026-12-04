@@ -16,7 +16,12 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 /**
  * @import { LintMessage, RuleTextEdit, SourceRange } from "@eslint/core";
  * @import { Node, Parent, Code, Html } from "mdast";
+ * @import { Point, Position } from "unist";
  * @import { Block, RangeMap } from "./types.js";
+ * @typedef { Block['comments'][number] } Comment
+ * @typedef { Pick<RangeMap, "js" | "md"> } OffsetMapping
+ * @typedef {{ comment: Comment, jsOffset: number, rangeMap: OffsetMapping[] }} CommentMapping
+ * @typedef {{ text: string, startIndex: number, endIndex: number }} ExtractedComment
  */
 
 //-----------------------------------------------------------------------------
@@ -31,8 +36,16 @@ const SUPPORTS_AUTOFIX = true;
 
 const BOM = "\uFEFF";
 
+const HTML_COMMENT_START = "<!--";
+const HTML_COMMENT_END = "-->";
+const JS_COMMENT_START = "/*";
+const JS_COMMENT_END = "*/";
+
+const unusedDirectiveMessagePattern =
+	/^Unused eslint-(?:disable|enable) directive/u;
+
 /**
- * @type {Map<string, Block[]>}
+ * @type {Map<string, { text: string, blocks: Block[] }>}
  */
 const blocksCache = new Map();
 
@@ -64,29 +77,33 @@ function traverse(node, callbacks) {
  * character that does not begin another HTML comment, so a comment buried in
  * other markup is ignored. Text after the run is ignored.
  * @param {string} html The text content of an HTML AST node.
- * @returns {string[]} Comment texts without the opening and closing tags.
+ * @returns {ExtractedComment[]} Matching comments and where they sit in `html`.
  */
 function getComments(html) {
-	const commentStart = "<!--";
-	const commentEnd = "-->";
 	const regex = /^(?:eslint\b|global\s)/u;
+
+	/** @type {ExtractedComment[]} */
 	const comments = [];
 	let index = /^\s*/u.exec(html)[0].length;
 
-	while (html.startsWith(commentStart, index)) {
-		const end = html.indexOf(commentEnd, index + commentStart.length);
+	while (html.startsWith(HTML_COMMENT_START, index)) {
+		const end = html.indexOf(
+			HTML_COMMENT_END,
+			index + HTML_COMMENT_START.length,
+		);
 
 		if (end === -1) {
 			break;
 		}
 
-		const comment = html.slice(index + commentStart.length, end);
+		const text = html.slice(index + HTML_COMMENT_START.length, end);
+		const endIndex = end + HTML_COMMENT_END.length;
 
-		if (regex.test(comment.trim())) {
-			comments.push(comment);
+		if (regex.test(text.trim())) {
+			comments.push({ text, startIndex: index, endIndex });
 		}
 
-		index = end + commentEnd.length;
+		index = endIndex;
 		index += /^\s*/u.exec(html.slice(index))[0].length;
 	}
 
@@ -138,6 +155,95 @@ function containsConfigComment(node) {
 	}
 
 	return parent.children.some(child => containsConfigComment(child));
+}
+
+/**
+ * Maps an index in an HTML node's text to an offset in the Markdown source.
+ * Container prefixes, such as blockquote markers, are in the source but not in
+ * the node text, so unmatched source characters are skipped.
+ * @param {string} text The Markdown source.
+ * @param {Html} node An HTML AST node.
+ * @param {number} index An index in `node.value`.
+ * @returns {number} The corresponding offset in `text`.
+ */
+function mapValueIndexToSourceOffset(text, node, index) {
+	let valuePos = 0;
+	let sourcePos = node.position.start.offset;
+	const sourceEnd = node.position.end.offset;
+	const { value } = node;
+
+	while (valuePos < index && sourcePos < sourceEnd) {
+		if (text[sourcePos] === value[valuePos]) {
+			valuePos++;
+			sourcePos++;
+		} else {
+			sourcePos++;
+		}
+	}
+
+	return sourcePos;
+}
+
+/**
+ * Converts an offset in the Markdown source to a point.
+ * @param {string} text The Markdown source.
+ * @param {number} offset An offset in `text`.
+ * @returns {Point} The point at `offset`.
+ */
+function offsetToPoint(text, offset) {
+	let line = 1;
+	let column = 1;
+
+	for (let i = 0; i < offset; i++) {
+		if (text[i] === "\n") {
+			line++;
+			column = 1;
+		} else {
+			column++;
+		}
+	}
+
+	return { line, column, offset };
+}
+
+/**
+ * Gets the position of an `eslint-*` or `global` comment in an HTML node.
+ * The node may contain other HTML after the comment, such as
+ * `<!-- eslint-disable no-console -->text<!-- another comment -->`, in which
+ * case the comment ends before the node does. A comment at the start of the
+ * node keeps the node's start and measures its end from the node's end, so
+ * container prefixes stay accurate. A later comment is located by aligning the
+ * node text with the source.
+ * @param {string} text The Markdown source.
+ * @param {Html} node An HTML AST node.
+ * @param {ExtractedComment} comment The extracted comment.
+ * @returns {Position} The position of the HTML comment in the Markdown source.
+ */
+function getCommentPosition(text, node, comment) {
+	if (comment.startIndex === 0) {
+		const { start, end } = node.position;
+		const trailingLength = node.value.length - comment.endIndex;
+
+		return {
+			start,
+			end: {
+				line: end.line,
+				column: end.column - trailingLength,
+				offset: end.offset - trailingLength,
+			},
+		};
+	}
+
+	return {
+		start: offsetToPoint(
+			text,
+			mapValueIndexToSourceOffset(text, node, comment.startIndex),
+		),
+		end: offsetToPoint(
+			text,
+			mapValueIndexToSourceOffset(text, node, comment.endIndex),
+		),
+	};
 }
 
 // Before a code block, blockquote characters (`>`) are also considered
@@ -193,7 +299,7 @@ function getIndentText(text, node) {
  * delta at the beginning of each line.
  * @param {string} text The text of the file.
  * @param {Code} node A Markdown code block AST node.
- * @param {string[]} comments List of configuration comment strings that will be
+ * @param {Comment[]} comments List of configuration comment objects that will be
  *     inserted at the beginning of the code block.
  * @returns {RangeMap[]} A list of offset-based adjustments, where lookups are
  *     done based on the `js` key, which represents the range in the linted JS,
@@ -231,7 +337,7 @@ function getBlockRangeMap(text, node, comments) {
 	 * of the linted JS and start the JS offset lookup keys at this index.
 	 */
 	const commentLength = comments.reduce(
-		(len, comment) => len + comment.length + 1,
+		(len, comment) => len + comment.text.length + 1,
 		0,
 	);
 
@@ -292,6 +398,129 @@ function getBlockRangeMap(text, node, comments) {
 	return rangeMap;
 }
 
+/**
+ * Builds a range map for a configuration comment so that fixes inside it can be
+ * mapped from the linted JS back to the HTML comment in the Markdown.
+ *
+ * The comment's text starts after `/*` in the JS but after `<!--` in the
+ * Markdown. The Markdown parser also strips container prefixes, such as
+ * blockquote markers (`>`) and list item indentation, from every line after the
+ * first, and each stripped prefix shifts the rest of the comment by its length.
+ * @param {string} text The text of the file.
+ * @param {Comment} comment A configuration comment inserted into the linted JS.
+ * @param {number} jsOffset The offset of the comment in the linted JS.
+ * @returns {OffsetMapping[]} One entry per line of the comment, where `js` is
+ *     the offset at which the line's text starts in the linted JS and `md` is
+ *     the delta that maps offsets on that line to the Markdown.
+ */
+function getCommentRangeMap(text, comment, jsOffset) {
+	const { start, end } = comment.position;
+	const jsLines = comment.text
+		.slice(JS_COMMENT_START.length, -JS_COMMENT_END.length)
+		.split("\n");
+	const mdLines = text
+		.slice(
+			start.offset + HTML_COMMENT_START.length,
+			end.offset - HTML_COMMENT_END.length,
+		)
+		.split("\n");
+
+	let jsLineStart = jsOffset + JS_COMMENT_START.length;
+	let mdDelta = start.offset + HTML_COMMENT_START.length - jsLineStart;
+
+	const rangeMap = [{ js: jsLineStart, md: mdDelta }];
+
+	for (let i = 1; i < jsLines.length; i++) {
+		jsLineStart += jsLines[i - 1].length + 1;
+		mdDelta += mdLines[i].length - jsLines[i].length;
+
+		rangeMap.push({ js: jsLineStart, md: mdDelta });
+	}
+
+	return rangeMap;
+}
+
+/**
+ * Maps an offset in the linted JS to the corresponding offset in the original
+ * Markdown by applying the delta of the last range that starts at or before it.
+ * @param {OffsetMapping[]} rangeMap A list of offset-based adjustments, sorted
+ *     by their `js` keys.
+ * @param {number} offset An offset in the linted JS.
+ * @returns {number} The corresponding offset in the Markdown source.
+ */
+function mapOffset(rangeMap, offset) {
+	// Advance through the range map to find the last matching range by finding
+	// the first range too far and then going back one.
+	let i = 1;
+
+	while (i < rangeMap.length && rangeMap[i].js <= offset) {
+		i++;
+	}
+
+	// Apply the mapping delta for this range.
+	return offset + rangeMap[i - 1].md;
+}
+
+/**
+ * Determines whether a message reports an unused directive.
+ * @param {LintMessage} message The message to check.
+ * @returns {boolean} True if the message reports an unused directive.
+ */
+function isUnusedDirectiveMessage(message) {
+	return (
+		message.ruleId === null &&
+		unusedDirectiveMessagePattern.test(message.message)
+	);
+}
+
+/**
+ * Adjusts an unused directive message in an inserted JS comment.
+ * @param {LintMessage} message The message to adjust.
+ * @param {Map<number, CommentMapping>} commentMappings Precomputed comment mappings, keyed by generated line.
+ * @returns {LintMessage} The adjusted message, if it can be mapped.
+ */
+function adjustCommentMessage(message, commentMappings) {
+	const mapping = commentMappings.get(message.line);
+
+	if (!mapping) {
+		return message;
+	}
+
+	const { comment: foundComment, jsOffset, rangeMap } = mapping;
+	const { start, end } = foundComment.position;
+	const { fix, ...messageWithoutFix } = message;
+
+	const adjustedMessage = /** @type {LintMessage} */ ({
+		...messageWithoutFix,
+		line: start.line,
+		column: start.column,
+		endLine: end.line,
+		endColumn: end.column,
+	});
+
+	if (fix) {
+		const isFullRemoval =
+			fix.range[0] <= jsOffset &&
+			fix.range[1] >= jsOffset + foundComment.text.length;
+
+		if (isFullRemoval) {
+			adjustedMessage.fix = {
+				range: [start.offset, end.offset],
+				text: fix.text,
+			};
+		} else {
+			adjustedMessage.fix = {
+				range: /** @type {SourceRange} */ (
+					fix.range.map(range => mapOffset(rangeMap, range))
+				),
+				text: fix.text,
+			};
+		}
+	}
+
+	return adjustedMessage;
+}
+
 const codeBlockFileNameRegex = /filename=(?<quote>["'])(?<filename>.*?)\1/u;
 
 /**
@@ -325,7 +554,7 @@ function preprocess(sourceText, filename) {
 	/** @type {Block[]} */
 	const blocks = [];
 
-	blocksCache.set(filename, blocks);
+	blocksCache.set(filename, { text, blocks });
 
 	/**
 	 * During the depth-first traversal, keep track of any sequences of HTML
@@ -333,7 +562,7 @@ function preprocess(sourceText, filename) {
 	 * block immediately follows such a sequence, insert the comments at the
 	 * top of the code block. Any non-ESLint comment or other node type breaks
 	 * and empties the sequence.
-	 * @type {string[]}
+	 * @type {Comment[]}
 	 */
 	let htmlComments = [];
 
@@ -362,16 +591,19 @@ function preprocess(sourceText, filename) {
 		 */
 		code(node) {
 			if (node.lang) {
-				/** @type {string[]} */
+				/** @type {Comment[]} */
 				const comments = [];
 
 				for (const comment of htmlComments) {
-					if (comment.trim() === "eslint-skip") {
+					if (comment.text.trim() === "eslint-skip") {
 						htmlComments = [];
 						return;
 					}
 
-					comments.push(toJsComment(comment));
+					comments.push({
+						text: toJsComment(comment.text),
+						position: comment.position,
+					});
 				}
 
 				htmlComments = [];
@@ -394,7 +626,12 @@ function preprocess(sourceText, filename) {
 			const comments = getComments(node.value);
 
 			if (comments.length > 0) {
-				htmlComments.push(...comments);
+				htmlComments.push(
+					...comments.map(comment => ({
+						text: comment.text,
+						position: getCommentPosition(text, node, comment),
+					})),
+				);
 			} else {
 				htmlComments = [];
 			}
@@ -413,7 +650,9 @@ function preprocess(sourceText, filename) {
 
 		return {
 			filename: fileNameFromMeta(block) ?? `${index}.${fileExtension}`,
-			text: [...block.comments, block.value, ""].join("\n"),
+			text: [...block.comments.map(c => c.text), block.value, ""].join(
+				"\n",
+			),
 		};
 	});
 }
@@ -427,22 +666,7 @@ function preprocess(sourceText, filename) {
 function adjustFix(block, fix) {
 	return {
 		range: /** @type {SourceRange} */ (
-			fix.range.map(range => {
-				// Advance through the block's range map to find the last
-				// matching range by finding the first range too far and
-				// then going back one.
-				let i = 1;
-
-				while (
-					i < block.rangeMap.length &&
-					block.rangeMap[i].js <= range
-				) {
-					i++;
-				}
-
-				// Apply the mapping delta for this range.
-				return range + block.rangeMap[i - 1].md;
-			})
+			fix.range.map(range => mapOffset(block.rangeMap, range))
 		),
 		text: fix.text.replace(/\n/gu, `\n${block.baseIndentText}`),
 	};
@@ -451,13 +675,32 @@ function adjustFix(block, fix) {
 /**
  * Creates a map function that adjusts messages in a code block.
  * @param {Block} block A code block.
+ * @param {string} text The text of the file.
  * @returns {(message: LintMessage) => LintMessage | null} A function that adjusts messages in a code block.
  */
-function adjustBlock(block) {
-	const leadingCommentLines = block.comments.reduce(
-		(count, comment) => count + comment.split("\n").length,
-		0,
-	);
+function adjustBlock(block, text) {
+	/** @type {Map<number, CommentMapping>} */
+	const commentMappings = new Map();
+	let currentLine = 1;
+	let jsOffset = 0;
+
+	for (const comment of block.comments) {
+		const commentLines = comment.text.split("\n").length;
+		const mapping = {
+			comment,
+			jsOffset,
+			rangeMap: getCommentRangeMap(text, comment, jsOffset),
+		};
+
+		for (let i = 0; i < commentLines; i++) {
+			commentMappings.set(currentLine + i, mapping);
+		}
+
+		currentLine += commentLines;
+		jsOffset += comment.text.length + 1;
+	}
+
+	const leadingCommentLines = currentLine - 1;
 
 	const blockStart = block.position.start.line;
 
@@ -478,17 +721,29 @@ function adjustBlock(block) {
 		const lineInCode = message.line - leadingCommentLines;
 
 		if (lineInCode < 1 || lineInCode >= block.rangeMap.length) {
-			return null;
+			return isUnusedDirectiveMessage(message)
+				? adjustCommentMessage(message, commentMappings)
+				: null;
 		}
 
-		/** @type {Pick<LintMessage, "line" | "column" | "endLine" | "suggestions">} */
+		/** @type {Pick<LintMessage, "line" | "column" | "endLine" | "endColumn" | "suggestions">} */
 		const out = {
 			line: lineInCode + blockStart,
 			column: message.column + block.rangeMap[lineInCode].indent,
 		};
 
 		if (Number.isInteger(message.endLine)) {
-			out.endLine = message.endLine - leadingCommentLines + blockStart;
+			const endLineInCode = message.endLine - leadingCommentLines;
+
+			out.endLine = endLineInCode + blockStart;
+
+			if (
+				Number.isInteger(message.endColumn) &&
+				endLineInCode < block.rangeMap.length
+			) {
+				out.endColumn =
+					message.endColumn + block.rangeMap[endLineInCode].indent;
+			}
 		}
 
 		if (Array.isArray(message.suggestions)) {
@@ -525,12 +780,12 @@ function excludeUnsatisfiableRules(message) {
  * @returns {LintMessage[]} A flattened array of messages with mapped locations.
  */
 function postprocess(messages, filename) {
-	const blocks = blocksCache.get(filename);
+	const { text, blocks } = blocksCache.get(filename);
 
 	blocksCache.delete(filename);
 
 	return messages.flatMap((group, i) => {
-		const adjust = adjustBlock(blocks[i]);
+		const adjust = adjustBlock(blocks[i], text);
 
 		return group.map(adjust).filter(excludeUnsatisfiableRules);
 	});
@@ -539,7 +794,7 @@ function postprocess(messages, filename) {
 export const processor = {
 	meta: {
 		name: "@eslint/markdown/markdown",
-		version: "8.0.3", // x-release-please-version
+		version: "9.0.0", // x-release-please-version
 	},
 	preprocess,
 	postprocess,
