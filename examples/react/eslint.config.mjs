@@ -20,17 +20,11 @@ export default defineConfig([
 					jsx: true,
 				},
 			},
-			ecmaVersion: 2015,
 			sourceType: "module",
 			globals: globals.browser,
 		},
 	},
 	{
 		files: ["**/*.md/*.jsx"],
-		languageOptions: {
-			globals: {
-				React: false,
-			},
-		},
 	},
 ]);
