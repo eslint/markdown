@@ -54,4 +54,5 @@ If you don't mind omitting the language for fenced code blocks, you can safely d
 ## Prior Art
 
 * [MD040 - Fenced code blocks should have a language specified](https://github.com/markdownlint/markdownlint/blob/main/docs/RULES.md#md040---fenced-code-blocks-should-have-a-language-specified)
-* [MD040 fenced-code-language](https://github.com/DavidAnson/markdownlint/blob/main/doc/md040.md)
+* [MD040 - fenced-code-language](https://github.com/DavidAnson/markdownlint/blob/main/doc/md040.md#md040---fenced-code-blocks-should-have-a-language-specified)
+* [remark-lint-fenced-code-flag](https://github.com/remarkjs/remark-lint/tree/main/packages/remark-lint-fenced-code-flag#remark-lint-fenced-code-flag)
