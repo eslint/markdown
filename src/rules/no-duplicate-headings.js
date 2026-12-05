@@ -24,6 +24,7 @@ export default /** @satisfies {NoDuplicateHeadingsRuleDefinition} */ ({
 		languages: ["markdown/commonmark", "markdown/gfm"],
 
 		docs: {
+			recommended: false,
 			description: "Disallow duplicate headings in the same document",
 			dialects: ["CommonMark", "GFM"],
 			url: "https://github.com/eslint/markdown/blob/main/docs/rules/no-duplicate-headings.md",
@@ -92,13 +93,22 @@ export default /** @satisfies {NoDuplicateHeadingsRuleDefinition} */ ({
 				}
 			},
 
-			"heading *"({ type, value }) {
-				if (value) {
-					headingChildrenSequence += `[${type},${value}]`; // We use a custom sequence representation to keep track of heading children.
+			"heading *"({ type, alt, url, value }) {
+				/** @type {string} */
+				let comparisonValue = value;
+				/** @type {string} */
+				let text = value;
 
-					if (type !== "html") {
-						headingText += value;
-					}
+				if (type === "image") {
+					comparisonValue = `${alt.length}:${alt}${url.length}:${url}`;
+					text = alt;
+				} else if (type === "html") {
+					text = "";
+				}
+
+				if (comparisonValue) {
+					headingChildrenSequence += `[${type},${comparisonValue.length}:${comparisonValue}]`;
+					headingText += text;
 				} else {
 					headingChildrenSequence += `[${type}]`;
 				}
