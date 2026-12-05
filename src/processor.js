@@ -16,11 +16,12 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 /**
  * @import { LintMessage, RuleTextEdit, SourceRange } from "@eslint/core";
  * @import { Node, Parent, Code, Html } from "mdast";
- * @import { Position } from "unist";
+ * @import { Point, Position } from "unist";
  * @import { Block, RangeMap } from "./types.js";
  * @typedef { Block['comments'][number] } Comment
  * @typedef { Pick<RangeMap, "js" | "md"> } OffsetMapping
  * @typedef {{ comment: Comment, jsOffset: number, rangeMap: OffsetMapping[] }} CommentMapping
+ * @typedef {{ text: string, startIndex: number, endIndex: number }} ExtractedComment
  */
 
 //-----------------------------------------------------------------------------
@@ -51,14 +52,14 @@ const blocksCache = new Map();
 /**
  * Performs a depth-first traversal of the Markdown AST.
  * @param {Node} node A Markdown AST node.
- * @param {{[key: string]: (() => void) | ((node: Code) => void) | ((node: Html) => void)}} callbacks A map of node types to callbacks.
+ * @param {{[key: string]: ((node: Node) => void) | ((node: Code) => void) | ((node: Html) => void)}} callbacks A map of node types to callbacks.
  * @returns {void}
  */
 function traverse(node, callbacks) {
 	if (callbacks[node.type]) {
 		/** @type {(node: Node) => void} */ (callbacks[node.type])(node);
 	} else {
-		/** @type {() => void} */ (callbacks["*"])();
+		/** @type {(node: Node) => void} */ (callbacks["*"])(node);
 	}
 
 	const parent = /** @type {Parent} */ (node);
@@ -71,56 +72,177 @@ function traverse(node, callbacks) {
 }
 
 /**
- * Extracts `eslint-*` or `global` comments from HTML comments if present.
+ * Extracts `eslint-*` or `global` comments from a leading run of HTML comments.
+ * Leading whitespace is allowed. The run stops at the first non-whitespace
+ * character that does not begin another HTML comment, so a comment buried in
+ * other markup is ignored. Text after the run is ignored.
  * @param {string} html The text content of an HTML AST node.
- * @returns {string} The comment's text without the opening and closing tags or
- *     an empty string if the text is not an ESLint HTML comment.
+ * @returns {ExtractedComment[]} Matching comments and where they sit in `html`.
  */
-function getComment(html) {
+function getComments(html) {
 	const regex = /^(?:eslint\b|global\s)/u;
 
-	if (
-		html.slice(0, HTML_COMMENT_START.length) !== HTML_COMMENT_START ||
-		html.slice(-HTML_COMMENT_END.length) !== HTML_COMMENT_END
-	) {
-		return "";
+	/** @type {ExtractedComment[]} */
+	const comments = [];
+	let index = /^\s*/u.exec(html)[0].length;
+
+	while (html.startsWith(HTML_COMMENT_START, index)) {
+		const end = html.indexOf(
+			HTML_COMMENT_END,
+			index + HTML_COMMENT_START.length,
+		);
+
+		if (end === -1) {
+			break;
+		}
+
+		const text = html.slice(index + HTML_COMMENT_START.length, end);
+		const endIndex = end + HTML_COMMENT_END.length;
+
+		if (regex.test(text.trim())) {
+			comments.push({ text, startIndex: index, endIndex });
+		}
+
+		index = endIndex;
+		index += /^\s*/u.exec(html.slice(index))[0].length;
 	}
 
-	const comment = html.slice(
-		HTML_COMMENT_START.length,
-		html.indexOf(HTML_COMMENT_END, HTML_COMMENT_START.length),
-	);
-
-	if (!regex.test(comment.trim())) {
-		return "";
-	}
-
-	return comment;
+	return comments;
 }
 
 /**
- * Gets the position of an `eslint-*` or `global` comment at the beginning of an
- * HTML node. The node may contain other HTML after the comment, such as
- * `<!-- eslint-disable no-console -->text<!-- another comment -->`, in which
- * case the comment ends before the node does.
+ * Wraps a configuration comment for the JavaScript parser.
+ * A star-slash sequence ends a block comment early. When that sequence
+ * appears after the directive, only the justification is escaped, so the
+ * directive text is unchanged. Otherwise the whole comment is escaped so
+ * the code block still parses.
+ * @param {string} comment Comment text between the HTML comment delimiters.
+ * @returns {string} A JavaScript block comment.
+ */
+function toJsComment(comment) {
+	if (!comment.includes("*/")) {
+		return `/*${comment}*/`;
+	}
+
+	const separator = /\s-{2,}\s/u.exec(comment);
+	const directiveEnd =
+		separator && !comment.slice(0, separator.index).includes("*/")
+			? separator.index
+			: 0;
+
+	return `/*${comment.slice(0, directiveEnd)}${comment
+		.slice(directiveEnd)
+		.replaceAll("*/", "*\\/")}*/`;
+}
+
+/**
+ * Determines whether a node contains an ESLint configuration comment.
+ * @param {Node} node A Markdown AST node.
+ * @returns {boolean} `true` if the node contains a configuration comment.
+ */
+function containsConfigComment(node) {
+	if (
+		node.type === "html" &&
+		getComments(/** @type {Html} */ (node).value).length > 0
+	) {
+		return true;
+	}
+
+	const parent = /** @type {Parent} */ (node);
+
+	if (typeof parent.children === "undefined") {
+		return false;
+	}
+
+	return parent.children.some(child => containsConfigComment(child));
+}
+
+/**
+ * Maps an index in an HTML node's text to an offset in the Markdown source.
+ * Container prefixes, such as blockquote markers, are in the source but not in
+ * the node text, so unmatched source characters are skipped.
+ * @param {string} text The Markdown source.
  * @param {Html} node An HTML AST node.
- * @param {string} comment The comment's text without the opening and closing
- *     tags.
+ * @param {number} index An index in `node.value`.
+ * @returns {number} The corresponding offset in `text`.
+ */
+function mapValueIndexToSourceOffset(text, node, index) {
+	let valuePos = 0;
+	let sourcePos = node.position.start.offset;
+	const sourceEnd = node.position.end.offset;
+	const { value } = node;
+
+	while (valuePos < index && sourcePos < sourceEnd) {
+		if (text[sourcePos] === value[valuePos]) {
+			valuePos++;
+			sourcePos++;
+		} else {
+			sourcePos++;
+		}
+	}
+
+	return sourcePos;
+}
+
+/**
+ * Converts an offset in the Markdown source to a point.
+ * @param {string} text The Markdown source.
+ * @param {number} offset An offset in `text`.
+ * @returns {Point} The point at `offset`.
+ */
+function offsetToPoint(text, offset) {
+	let line = 1;
+	let column = 1;
+
+	for (let i = 0; i < offset; i++) {
+		if (text[i] === "\n") {
+			line++;
+			column = 1;
+		} else {
+			column++;
+		}
+	}
+
+	return { line, column, offset };
+}
+
+/**
+ * Gets the position of an `eslint-*` or `global` comment in an HTML node.
+ * The node may contain other HTML after the comment, such as
+ * `<!-- eslint-disable no-console -->text<!-- another comment -->`, in which
+ * case the comment ends before the node does. A comment at the start of the
+ * node keeps the node's start and measures its end from the node's end, so
+ * container prefixes stay accurate. A later comment is located by aligning the
+ * node text with the source.
+ * @param {string} text The Markdown source.
+ * @param {Html} node An HTML AST node.
+ * @param {ExtractedComment} comment The extracted comment.
  * @returns {Position} The position of the HTML comment in the Markdown source.
  */
-function getCommentPosition(node, comment) {
-	const { start, end } = node.position;
-	const trailingLength =
-		node.value.length -
-		(HTML_COMMENT_START.length + comment.length + HTML_COMMENT_END.length);
+function getCommentPosition(text, node, comment) {
+	if (comment.startIndex === 0) {
+		const { start, end } = node.position;
+		const trailingLength = node.value.length - comment.endIndex;
+
+		return {
+			start,
+			end: {
+				line: end.line,
+				column: end.column - trailingLength,
+				offset: end.offset - trailingLength,
+			},
+		};
+	}
 
 	return {
-		start,
-		end: {
-			line: end.line,
-			column: end.column - trailingLength,
-			offset: end.offset - trailingLength,
-		},
+		start: offsetToPoint(
+			text,
+			mapValueIndexToSourceOffset(text, node, comment.startIndex),
+		),
+		end: offsetToPoint(
+			text,
+			mapValueIndexToSourceOffset(text, node, comment.endIndex),
+		),
 	};
 }
 
@@ -445,7 +567,20 @@ function preprocess(sourceText, filename) {
 	let htmlComments = [];
 
 	traverse(ast, {
-		"*"() {
+		/**
+		 * Visit any node that is not a code or HTML node.
+		 * @param {Node} node The visited node.
+		 * @returns {void}
+		 */
+		"*"(node) {
+			if (node.type === "text") {
+				return;
+			}
+
+			if (node.type === "paragraph" && containsConfigComment(node)) {
+				return;
+			}
+
 			htmlComments = [];
 		},
 
@@ -466,7 +601,7 @@ function preprocess(sourceText, filename) {
 					}
 
 					comments.push({
-						text: `${JS_COMMENT_START}${comment.text}${JS_COMMENT_END}`,
+						text: toJsComment(comment.text),
 						position: comment.position,
 					});
 				}
@@ -488,13 +623,15 @@ function preprocess(sourceText, filename) {
 		 * @returns {void}
 		 */
 		html(node) {
-			const comment = getComment(node.value);
+			const comments = getComments(node.value);
 
-			if (comment) {
-				htmlComments.push({
-					text: comment,
-					position: getCommentPosition(node, comment),
-				});
+			if (comments.length > 0) {
+				htmlComments.push(
+					...comments.map(comment => ({
+						text: comment.text,
+						position: getCommentPosition(text, node, comment),
+					})),
+				);
 			} else {
 				htmlComments = [];
 			}
