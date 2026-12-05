@@ -405,6 +405,18 @@ ruleTester.run("no-emphasis-as-headings", rule, {
 				},
 			],
 		},
+		{
+			code: "*Is Pluto a planet?&nbsp;*",
+			errors: [
+				{
+					messageId: "noEmphasisAsHeadings",
+					line: 1,
+					column: 1,
+					endLine: 1,
+					endColumn: 27,
+				},
+			],
+		},
 
 		// `markdownlint` does not flag emphasis with trailing spaces as a heading, but this rule does.
 		{
