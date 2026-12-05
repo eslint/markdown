@@ -1,6 +1,6 @@
 {
   "name": "@eslint/markdown",
-  "version": "9.0.0",
+  "version": "9.0.1",
   "exports": "./dist/index.js",
   "publish": {
     "include": [
