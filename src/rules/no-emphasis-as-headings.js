@@ -38,7 +38,7 @@ export default /** @satisfies {NoEmphasisAsHeadingsRuleDefinition} */ ({
 		languages: ["markdown/commonmark", "markdown/gfm"],
 
 		docs: {
-			recommended: true,
+			recommended: false,
 			description: "Disallow using emphasis or strong as headings",
 			dialects: ["CommonMark", "GFM"],
 			url: "https://github.com/eslint/markdown/blob/main/docs/rules/no-emphasis-as-headings.md",
