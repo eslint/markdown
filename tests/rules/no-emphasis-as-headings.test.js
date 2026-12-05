@@ -204,6 +204,10 @@ ruleTester.run("no-emphasis-as-headings", rule, {
 			code: "~~foo~~",
 			language: "markdown/gfm",
 		},
+		{
+			code: "~~**Section**~~",
+			language: "markdown/gfm",
+		},
 
 		// `tableCell` is not checked by this rule because it cannot contain headings.
 		// This behavior aligns with `markdownlint`.
