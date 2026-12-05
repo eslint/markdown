@@ -14,7 +14,7 @@ import { stripHtmlComments } from "../util.js";
 //-----------------------------------------------------------------------------
 
 /**
- * @import { Emphasis, Strong, Text } from "mdast";
+ * @import { Emphasis, Paragraph, Strong, Text } from "mdast";
  * @import { MarkdownRuleDefinition } from "../types.js";
  * @typedef {"noEmphasisAsHeadings"} NoEmphasisAsHeadingsMessageIds
  * @typedef {[{ punctuation?: string[] }]} NoEmphasisAsHeadingsOptions
@@ -26,6 +26,7 @@ import { stripHtmlComments } from "../util.js";
 //-----------------------------------------------------------------------------
 
 const leadingOrTrailingWhitespacePattern = /^[ \t\r\n]+|[ \t\r\n]+$/gu;
+const emphasisSelector = "root > paragraph > :matches(emphasis, strong)";
 
 //-----------------------------------------------------------------------------
 // Rule Definition
@@ -92,72 +93,41 @@ export default /** @satisfies {NoEmphasisAsHeadingsRuleDefinition} */ ({
 
 		/** @type {string | null} */
 		let lastText = null;
-		let containerDepth = 0;
-		let emphasisOrStrongDepth = 0;
 
 		return {
-			"blockquote, footnoteDefinition, listItem"() {
-				containerDepth += 1;
+			[emphasisSelector]() {
+				lastText = null;
 			},
 
-			"blockquote, footnoteDefinition, listItem:exit"() {
-				containerDepth -= 1;
-			},
-
-			"emphasis, strong"() {
-				if (emphasisOrStrongDepth === 0) {
-					lastText = null;
-				}
-
-				emphasisOrStrongDepth += 1;
-			},
-
-			":matches(emphasis, strong) text"(/** @type {Text} */ { value }) {
+			[`${emphasisSelector} text`](/** @type {Text} */ { value }) {
 				lastText = value;
 			},
 
 			// Do not intentionally reset `lastText` for `html` or `linkReference` nodes.
-			":matches(emphasis, strong) :matches(footnoteReference, image, imageReference, inlineCode, inlineMath)"() {
+			[`${emphasisSelector} :matches(footnoteReference, image, imageReference, inlineCode, inlineMath)`]() {
 				// These nodes are content, but their punctuation is ignored.
 				lastText = "";
 			},
 
-			"emphasis, strong:exit"(/** @type {Emphasis | Strong} */ node) {
-				emphasisOrStrongDepth -= 1;
-
+			[`${emphasisSelector}:exit`](
+				/** @type {Emphasis | Strong} */ node,
+				/** @type {Paragraph} */ paragraph,
+			) {
 				if (
 					lastText === null ||
-					containerDepth > 0 ||
-					emphasisOrStrongDepth > 0 ||
+					paragraph.position.start.line !==
+						paragraph.position.end.line ||
 					punctuation.some(character => lastText.endsWith(character))
 				) {
-					// Early return if:
-					// 1. The node does not contain text.
-					// 2. The node is inside a container.
-					// 3. The node is inside another emphasis or strong node.
-					// 4. The text ends with specified punctuation.
-					return;
-				}
-
-				const parentNode = sourceCode.getParent(node);
-
-				if (
-					parentNode.type !== "paragraph" ||
-					parentNode.position.start.line !==
-						parentNode.position.end.line
-				) {
-					// Early return if:
-					// 1. The parent node is not a paragraph.
-					// 2. The paragraph spans multiple lines.
 					return;
 				}
 
 				const nodeText = stripHtmlComments(sourceCode.getText(node));
-				const parentText = stripHtmlComments(
-					sourceCode.getText(parentNode),
+				const paragraphText = stripHtmlComments(
+					sourceCode.getText(paragraph),
 				).replace(leadingOrTrailingWhitespacePattern, "");
 
-				if (nodeText === parentText) {
+				if (nodeText === paragraphText) {
 					context.report({
 						node,
 						messageId: "noEmphasisAsHeadings",
