@@ -14,7 +14,7 @@ import { stripHtmlComments } from "../util.js";
 //-----------------------------------------------------------------------------
 
 /**
- * @import { Emphasis, Paragraph, Strong, Text } from "mdast";
+ * @import { Emphasis, Strong, Text } from "mdast";
  * @import { MarkdownRuleDefinition } from "../types.js";
  * @typedef {"noEmphasisAsHeadings"} NoEmphasisAsHeadingsMessageIds
  * @typedef {[{ punctuation?: string[] }]} NoEmphasisAsHeadingsOptions
@@ -111,8 +111,9 @@ export default /** @satisfies {NoEmphasisAsHeadingsRuleDefinition} */ ({
 
 			[`${emphasisSelector}:exit`](
 				/** @type {Emphasis | Strong} */ node,
-				/** @type {Paragraph} */ paragraph,
 			) {
+				const paragraph = sourceCode.getParent(node);
+
 				if (
 					lastText === null ||
 					paragraph.position.start.line !==
