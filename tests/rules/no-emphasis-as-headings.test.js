@@ -47,6 +47,7 @@ ruleTester.run("no-emphasis-as-headings", rule, {
 		"**foo** **bar**",
 		"** foo **", // This is not a `strong` node.
 
+		"[**Section**](#section)",
 		"*<!-- comment -->*",
 
 		// Other whitespace must not be trimmed.
