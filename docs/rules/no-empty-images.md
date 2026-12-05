@@ -44,4 +44,4 @@ If you aren't concerned with empty images, you can safely disable this rule.
 
 ## Prior Art
 
-* [remark-lint-no-empty-url](https://github.com/remarkjs/remark-lint/tree/main/packages/remark-lint-no-empty-url)
+* [remark-lint-no-empty-url](https://github.com/remarkjs/remark-lint/tree/main/packages/remark-lint-no-empty-url#remark-lint-no-empty-url)

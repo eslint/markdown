@@ -104,3 +104,8 @@ The following options are available on this rule:
 ## When Not to Use It
 
 If you are using a different style of definition comments, or not concerned with duplicate definitions, you can safely disable this rule.
+
+## Prior Art
+
+* [MD053 - link-image-reference-definitions](https://github.com/DavidAnson/markdownlint/blob/main/doc/md053.md#md053---link-and-image-reference-definitions-should-be-needed)
+* [remark-lint-no-duplicate-definitions](https://github.com/remarkjs/remark-lint/tree/main/packages/remark-lint-no-duplicate-definitions#remark-lint-no-duplicate-definitions)

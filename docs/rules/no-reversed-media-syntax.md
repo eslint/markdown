@@ -64,11 +64,12 @@ Examples of reversed syntax that this rule **does not** report:
 !(A sunset (over (the) sea))[sunset.png]
 ```
 
-## When Not To Use It
+## When Not to Use It
 
 If you don't need to enforce correct link and image syntax, you can safely disable this rule.
 
 ## Prior Art
 
-* [MD011 - no-reversed-links](https://github.com/DavidAnson/markdownlint/blob/main/doc/md011.md)
-* [remark-lint-correct-media-syntax](https://github.com/remarkjs/remark-lint/tree/main/packages/remark-lint-correct-media-syntax)
+* [MD011 - Reversed link syntax](https://github.com/markdownlint/markdownlint/blob/main/docs/RULES.md#md011---reversed-link-syntax)
+* [MD011 - no-reversed-links](https://github.com/DavidAnson/markdownlint/blob/main/doc/md011.md#md011---reversed-link-syntax)
+* [remark-lint-correct-media-syntax](https://github.com/remarkjs/remark-lint/tree/main/packages/remark-lint-correct-media-syntax#remark-lint-correct-media-syntax)

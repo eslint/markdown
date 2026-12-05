@@ -54,4 +54,5 @@ If you aren't concerned with missing label references, you can safely disable th
 
 ## Prior Art
 
-* [MD052 - reference-links-images](https://github.com/DavidAnson/markdownlint/blob/main/doc/md052.md)
+* [MD052 - reference-links-images](https://github.com/DavidAnson/markdownlint/blob/main/doc/md052.md#md052---reference-links-and-images-should-use-a-label-that-is-defined)
+* [remark-lint-no-undefined-references](https://github.com/remarkjs/remark-lint/tree/main/packages/remark-lint-no-undefined-references#remark-lint-no-undefined-references)
