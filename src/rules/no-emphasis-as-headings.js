@@ -103,8 +103,9 @@ export default /** @satisfies {NoEmphasisAsHeadingsRuleDefinition} */ ({
 				lastText = value;
 			},
 
-			// Do not intentionally reset `lastText` for `html` or `linkReference` nodes.
-			[`${emphasisSelector} :matches(footnoteReference, image, imageReference, inlineCode, inlineMath)`]() {
+			// Do not intentionally reset `lastText` for
+			// `html`, `image`, `imageReference`, or `linkReference` nodes.
+			[`${emphasisSelector} :matches(footnoteReference, inlineCode, inlineMath)`]() {
 				// These nodes are content, but their punctuation is ignored.
 				lastText = "";
 			},

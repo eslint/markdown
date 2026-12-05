@@ -84,6 +84,9 @@ ruleTester.run("no-emphasis-as-headings", rule, {
 		"*foo.**<!-- comment -->***",
 		"**foo.*<!-- comment -->***",
 		"*foo[bar.][ref]*\n\n[ref]: https://example.com/",
+		"*Overview.![new](badge.svg)*",
+		"*Overview.![new][badge]*\n\n[badge]: badge.svg",
+		'*Overview.<img alt="new" src="badge.svg">*',
 		"**foo.<strong>bar.</strong>**",
 		{
 			code: "*foo $bar$.*",
@@ -111,6 +114,12 @@ ruleTester.run("no-emphasis-as-headings", rule, {
 
 		// `inlinecode` is not checked by this rule.
 		"`*foo*`",
+
+		// `image` is not checked by this rule.
+		"*![alt](image.png)*",
+
+		// HTML `img` is not checked by this rule.
+		'*<img alt="Title" src="t.png">*',
 
 		// `blockquote` is not checked by this rule.
 		// This behavior aligns with `markdownlint`.
@@ -388,19 +397,6 @@ ruleTester.run("no-emphasis-as-headings", rule, {
 					column: 1,
 					endLine: 1,
 					endColumn: 16,
-				},
-			],
-		},
-		{
-			// This report is intentional because the alt text is also affected by the emphasis or strong formatting.
-			code: "*![alt](image.png)*",
-			errors: [
-				{
-					messageId: "noEmphasisAsHeadings",
-					line: 1,
-					column: 1,
-					endLine: 1,
-					endColumn: 20,
 				},
 			],
 		},
@@ -935,18 +931,6 @@ ruleTester.run("no-emphasis-as-headings", rule, {
 			],
 		},
 		{
-			code: "*Overview.![new](badge.svg)*",
-			errors: [
-				{
-					messageId: "noEmphasisAsHeadings",
-					line: 1,
-					column: 1,
-					endLine: 1,
-					endColumn: 29,
-				},
-			],
-		},
-		{
 			code: "*Overview. ![new](badge.svg)*",
 			errors: [
 				{
@@ -955,18 +939,6 @@ ruleTester.run("no-emphasis-as-headings", rule, {
 					column: 1,
 					endLine: 1,
 					endColumn: 30,
-				},
-			],
-		},
-		{
-			code: "*Overview.![new][badge]*\n\n[badge]: badge.svg",
-			errors: [
-				{
-					messageId: "noEmphasisAsHeadings",
-					line: 1,
-					column: 1,
-					endLine: 1,
-					endColumn: 25,
 				},
 			],
 		},
