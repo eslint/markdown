@@ -55,15 +55,10 @@ function isEscaped(text, index) {
  * @returns {boolean} Whether the offset should be ignored.
  */
 function isInsideIgnoredSyntax(node, offset, text) {
-	const start = node.position?.start?.offset;
-	const end = node.position?.end?.offset;
+	const start = node.position.start.offset;
+	const end = node.position.end.offset;
 
-	if (
-		start === undefined ||
-		end === undefined ||
-		offset < start ||
-		offset >= end
-	) {
+	if (offset < start || offset >= end) {
 		return false;
 	}
 
