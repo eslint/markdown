@@ -67,4 +67,4 @@ If you prefer inline link syntax even when reference definitions are available, 
 
 ## Prior Art
 
-* [remark-lint-no-reference-like-url](https://github.com/remarkjs/remark-lint/tree/main/packages/remark-lint-no-reference-like-url)
+* [remark-lint-no-reference-like-url](https://github.com/remarkjs/remark-lint/tree/main/packages/remark-lint-no-reference-like-url#remark-lint-no-reference-like-url)
