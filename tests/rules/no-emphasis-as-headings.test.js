@@ -44,16 +44,27 @@ ruleTester.run("no-emphasis-as-headings", rule, {
 		"foo\n___bar___\nbaz",
 
 		"**foo** bar\n\nfoo **bar**",
+		"*foo*&#32;bar",
+		"&#32;bar*foo*",
+		"*foo* <span></span>",
+		"<span></span> *foo*",
 		"**foo** **bar**",
 		"** foo **", // This is not a `strong` node.
 
 		"[**Section**](#section)",
+
+		"* *", // This is not a `emphasis` node.
+		"*&#32;*",
+		"*&#32;*&#32;",
+		"&#32;*&#32;*",
 		"*<!-- comment -->*",
+		"**&Tab;<!-- comment -->&#32;**",
 
 		// Other whitespace must not be trimmed.
 		"\u00A0*foo*",
 		"*foo*\u00A0",
 		"\u00A0*foo*\u00A0", // Non-breaking space
+		"*foo*&nbsp;",
 		"*foo*\v", // Vertical tab
 		"*foo*\f", // Form feed
 		"*foo*\u1680", // Ogham space mark
@@ -394,6 +405,18 @@ ruleTester.run("no-emphasis-as-headings", rule, {
 			],
 		},
 		{
+			code: "*&nbsp;*",
+			errors: [
+				{
+					messageId: "noEmphasisAsHeadings",
+					line: 1,
+					column: 1,
+					endLine: 1,
+					endColumn: 9,
+				},
+			],
+		},
+		{
 			code: "*Heading&nbsp;*",
 			errors: [
 				{
@@ -632,6 +655,78 @@ ruleTester.run("no-emphasis-as-headings", rule, {
 					column: 1,
 					endLine: 1,
 					endColumn: 24,
+				},
+			],
+		},
+		{
+			code: "*foo*&#32;",
+			errors: [
+				{
+					messageId: "noEmphasisAsHeadings",
+					line: 1,
+					column: 1,
+					endLine: 1,
+					endColumn: 6,
+				},
+			],
+		},
+		{
+			code: "*foo*&#032;",
+			errors: [
+				{
+					messageId: "noEmphasisAsHeadings",
+					line: 1,
+					column: 1,
+					endLine: 1,
+					endColumn: 6,
+				},
+			],
+		},
+		{
+			code: "*foo*&#x20;",
+			errors: [
+				{
+					messageId: "noEmphasisAsHeadings",
+					line: 1,
+					column: 1,
+					endLine: 1,
+					endColumn: 6,
+				},
+			],
+		},
+		{
+			code: "*foo*&#9;",
+			errors: [
+				{
+					messageId: "noEmphasisAsHeadings",
+					line: 1,
+					column: 1,
+					endLine: 1,
+					endColumn: 6,
+				},
+			],
+		},
+		{
+			code: "*foo*&Tab;",
+			errors: [
+				{
+					messageId: "noEmphasisAsHeadings",
+					line: 1,
+					column: 1,
+					endLine: 1,
+					endColumn: 6,
+				},
+			],
+		},
+		{
+			code: "&#32;*foo*",
+			errors: [
+				{
+					messageId: "noEmphasisAsHeadings",
+					line: 1,
+					column: 6,
+					endLine: 1,
+					endColumn: 11,
 				},
 			],
 		},
@@ -1045,6 +1140,30 @@ ruleTester.run("no-emphasis-as-headings", rule, {
 					column: 1,
 					endLine: 1,
 					endColumn: 29,
+				},
+			],
+		},
+		{
+			code: "*Why?<!-- note -->&#32;*",
+			errors: [
+				{
+					messageId: "noEmphasisAsHeadings",
+					line: 1,
+					column: 1,
+					endLine: 1,
+					endColumn: 25,
+				},
+			],
+		},
+		{
+			code: "*Why?&#32;<!-- note -->*",
+			errors: [
+				{
+					messageId: "noEmphasisAsHeadings",
+					line: 1,
+					column: 1,
+					endLine: 1,
+					endColumn: 25,
 				},
 			],
 		},

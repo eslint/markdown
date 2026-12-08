@@ -26,6 +26,7 @@ import { stripHtmlComments } from "../util.js";
 //-----------------------------------------------------------------------------
 
 const leadingOrTrailingWhitespacePattern = /^[ \t\r\n]+|[ \t\r\n]+$/gu;
+const nonWhitespacePattern = /[^ \t\r\n]/u;
 const emphasisSelector = "root > paragraph > :matches(emphasis, strong)";
 
 //-----------------------------------------------------------------------------
@@ -90,6 +91,7 @@ export default /** @satisfies {NoEmphasisAsHeadingsRuleDefinition} */ ({
 	create(context) {
 		const { sourceCode } = context;
 		const [{ punctuation }] = context.options;
+		const checkedParagraphs = new WeakSet();
 
 		/** @type {string | null} */
 		let lastText = null;
@@ -100,7 +102,9 @@ export default /** @satisfies {NoEmphasisAsHeadingsRuleDefinition} */ ({
 			},
 
 			[`${emphasisSelector} text`](/** @type {Text} */ { value }) {
-				lastText = value;
+				if (lastText !== null || nonWhitespacePattern.test(value)) {
+					lastText = value;
+				}
 			},
 
 			// Do not intentionally reset `lastText` for
@@ -116,6 +120,7 @@ export default /** @satisfies {NoEmphasisAsHeadingsRuleDefinition} */ ({
 				const paragraph = sourceCode.getParent(node);
 
 				if (
+					checkedParagraphs.has(paragraph) ||
 					lastText === null ||
 					paragraph.position.start.line !==
 						paragraph.position.end.line ||
@@ -124,10 +129,17 @@ export default /** @satisfies {NoEmphasisAsHeadingsRuleDefinition} */ ({
 					return;
 				}
 
+				checkedParagraphs.add(paragraph);
+
 				const nodeText = stripHtmlComments(sourceCode.getText(node));
-				const paragraphText = stripHtmlComments(
-					sourceCode.getText(paragraph),
-				).replace(leadingOrTrailingWhitespacePattern, "");
+				const paragraphText = paragraph.children
+					.map(child =>
+						child.type === "text"
+							? child.value
+							: stripHtmlComments(sourceCode.getText(child)),
+					)
+					.join("")
+					.replace(leadingOrTrailingWhitespacePattern, "");
 
 				if (nodeText === paragraphText) {
 					context.report({
