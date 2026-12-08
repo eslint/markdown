@@ -46,7 +46,7 @@ bun add @eslint/markdown -D
 For Deno:
 
 ```sh
-deno add jsr:@eslint/markdown
+deno add npm:@eslint/markdown
 ```
 
 ### Configurations
