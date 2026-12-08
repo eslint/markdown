@@ -13,7 +13,7 @@ import {
 	ConfigCommentParser,
 	Directive,
 } from "@eslint/plugin-kit";
-import { lineEndingPattern } from "../util.js";
+import { htmlCommentPattern, lineEndingPattern } from "../util.js";
 
 //-----------------------------------------------------------------------------
 // Types
@@ -33,7 +33,6 @@ import { lineEndingPattern } from "../util.js";
 const commentParser = new ConfigCommentParser();
 const configCommentStart =
 	/<!--\s*eslint(?:-enable|-disable(?:(?:-next)?-line)?)?(?:\s|-->)/u;
-const htmlComment = /<!--(.*?)-->/gsu;
 
 /**
  * Represents an inline config comment in the source code.
@@ -80,7 +79,7 @@ function extractInlineConfigCommentsFromHTML(node, sourceCode) {
 	/** @type {RegExpExecArray | null} */
 	let match;
 
-	while ((match = htmlComment.exec(node.value))) {
+	while ((match = htmlCommentPattern.exec(node.value))) {
 		if (configCommentStart.test(match[0])) {
 			// calculate offset of the comment inside the node
 			const startOffset = match.index + node.position.start.offset;
