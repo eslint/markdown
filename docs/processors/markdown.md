@@ -255,3 +255,5 @@ eslint -c eslint.config-content.js .  # lints Markdown content
 ```
 
 This approach works well in CI and git hooks. Editor integrations may run only the default configuration, so they might not report Markdown content errors from `eslint.config-content.js` while you type. This repository uses the same two-configuration setup in its lint scripts and git hooks.
+
+**Note:** Because the two runs are separate, ESLint does not know about rules configured only in the other run. As described in [Configuration Comments](#configuration-comments), HTML configuration comments immediately before a fenced code block apply to that code block. If a disable comment for a Markdown content rule (such as `<!-- eslint-disable markdown/no-multiple-h1 -->`) is part of the configuration comments directly before a fenced code block, the processor run treats it as a code-block directive, reports it as an unused `eslint-disable` directive, and removes it when running `eslint --fix`. To avoid this, make sure other Markdown content, such as a paragraph or heading, separates Markdown content disable comments from the next fenced code block.
