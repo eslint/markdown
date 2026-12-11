@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.0.1](https://github.com/eslint/markdown/compare/v9.0.0...v9.0.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* compare inline image alt text and URLs in `no-duplicate-headings` ([#769](https://github.com/eslint/markdown/issues/769)) ([270e5bb](https://github.com/eslint/markdown/commit/270e5bb3677d4c4f212030ff66b8bb9d1fea9062))
+
 ## [9.0.0](https://github.com/eslint/markdown/compare/v8.0.3...v9.0.0) (2026-11-16)
 
 
