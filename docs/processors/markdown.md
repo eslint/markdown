@@ -254,4 +254,8 @@ eslint .                              # lints fenced code blocks
 eslint -c eslint.config-content.js .  # lints Markdown content
 ```
 
+The two runs use separate rule configurations. If a Markdown content disable comment immediately precedes a fenced code block, the processor treats it as a [configuration comment for that block](#configuration-comments). The fence run can report the directive as unused and remove it with `--fix`, even when the content run still needs it.
+
+For a block directive such as `eslint-disable` or `eslint-enable`, a Markdown paragraph or heading between the comment and the next fence keeps the processor from copying it into the code block. Blank lines alone do not separate the comment from the fence. Keep `eslint-disable-next-line` directly above the line it suppresses.
+
 This approach works well in CI and git hooks. Editor integrations may run only the default configuration, so they might not report Markdown content errors from `eslint.config-content.js` while you type. This repository uses the same two-configuration setup in its lint scripts and git hooks.
