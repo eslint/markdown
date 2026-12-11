@@ -671,6 +671,30 @@ ruleTester.run("require-alt-text", rule, {
 			],
 		},
 		{
+			code: '<!--><img src="a.png"><!-- <img src="b.png"> -->',
+			errors: [
+				{
+					messageId: "altTextRequired",
+					line: 1,
+					column: 6,
+					endLine: 1,
+					endColumn: 23,
+				},
+			],
+		},
+		{
+			code: '<!---><img src="a.png"><!-- <img src="b.png"> -->',
+			errors: [
+				{
+					messageId: "altTextRequired",
+					line: 1,
+					column: 7,
+					endLine: 1,
+					endColumn: 24,
+				},
+			],
+		},
+		{
 			// NOTE: dedent`` converts 👍🚀 to \u{1f44d}\u{1f680} in Bun, causing unexpected report locations
 			code: '<!-- comment with surrogate pairs: 👍🚀 --> <img src="image.png" />',
 			errors: [
