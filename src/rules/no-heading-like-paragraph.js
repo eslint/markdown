@@ -240,10 +240,17 @@ export default /** @satisfies {NoHeadingLikeParagraphRuleDefinition} */ ({
 					typeof parent.checked === "boolean" &&
 					parent.children[0] === node;
 
+				// GFM can consume the newline after a checkbox without advancing
+				// the paragraph's start line. Its offset then points to the next line.
+				const startsOnContinuationLine =
+					followsCheckbox &&
+					sourceCode.getLocFromIndex(nodeStartOffset).line >
+						start.line;
+
 				for (const lineMatch of maskedText.matchAll(linePattern)) {
 					let content = lineMatch[0];
 
-					if (lineMatch.index === 0) {
+					if (lineMatch.index === 0 && !startsOnContinuationLine) {
 						if (followsCheckbox) {
 							continue;
 						}

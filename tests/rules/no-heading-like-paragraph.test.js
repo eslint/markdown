@@ -142,6 +142,10 @@ ruleTester.run("no-heading-like-paragraph", rule, {
 			language: "markdown/commonmark", // not a task list item, so the paragraph begins with "[x]"
 		},
 		{
+			code: "- [x]\n      ####### task",
+			language: "markdown/gfm",
+		},
+		{
 			code: "- [x] foo\n      ####### bar", // the checkbox isn't part of the list item's indentation, so this line is indented by four
 			language: "markdown/gfm",
 		},
@@ -1265,6 +1269,90 @@ ruleTester.run("no-heading-like-paragraph", rule, {
 			],
 		},
 		// GFM task list item: only the line with the checkbox is exempt
+		{
+			code: "- [x]\n  ####### task",
+			language: "markdown/gfm",
+			errors: [
+				{
+					messageId: "headingLikeParagraph",
+					data: { count: "7" },
+					line: 2,
+					column: 3,
+					endLine: 2,
+					endColumn: 10,
+					suggestions: [
+						{
+							messageId: "useMaxDepthHashes",
+							data: {
+								hashes: "#######",
+								maxDepthHashes: "######",
+							},
+							output: "- [x]\n  ###### task",
+						},
+						{
+							messageId: "escapeLeadingHash",
+							output: "- [x]\n  \\####### task",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "- [ ]\n  ####### task",
+			language: "markdown/gfm",
+			errors: [
+				{
+					messageId: "headingLikeParagraph",
+					data: { count: "7" },
+					line: 2,
+					column: 3,
+					endLine: 2,
+					endColumn: 10,
+					suggestions: [
+						{
+							messageId: "useMaxDepthHashes",
+							data: {
+								hashes: "#######",
+								maxDepthHashes: "######",
+							},
+							output: "- [ ]\n  ###### task",
+						},
+						{
+							messageId: "escapeLeadingHash",
+							output: "- [ ]\n  \\####### task",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "- [x]\r\n  ####### task",
+			language: "markdown/gfm",
+			errors: [
+				{
+					messageId: "headingLikeParagraph",
+					data: { count: "7" },
+					line: 2,
+					column: 3,
+					endLine: 2,
+					endColumn: 10,
+					suggestions: [
+						{
+							messageId: "useMaxDepthHashes",
+							data: {
+								hashes: "#######",
+								maxDepthHashes: "######",
+							},
+							output: "- [x]\r\n  ###### task",
+						},
+						{
+							messageId: "escapeLeadingHash",
+							output: "- [x]\r\n  \\####### task",
+						},
+					],
+				},
+			],
+		},
 		{
 			code: "- [x] foo\n  ####### bar",
 			language: "markdown/gfm",
