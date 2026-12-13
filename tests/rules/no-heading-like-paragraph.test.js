@@ -78,6 +78,16 @@ ruleTester.run("no-heading-like-paragraph", rule, {
 
 		// Continuation line that can't open a heading
 		"foo\n    ####### bar", // four spaces of indentation are too many for a heading
+		"  foo\n    ####### bar",
+		"> foo\n    ####### bar",
+		"> foo\n     ####### bar",
+		"> foo\n\t####### bar",
+		"> > foo\n>     ####### bar",
+		"> - foo\n    ####### bar", // the missing outer quote also ends the list
+		{
+			code: "[^note]: > foo\n        ####### bar",
+			language: "markdown/gfm",
+		},
 		"> foo\n>     ####### bar", // the block quote marker eats one space, leaving four
 		"10. Intro\n        ####### Heading", // four spaces of list item indentation plus four more
 		"foo\n\t####### bar", // a tab reaches the next tab stop, so it counts as four columns
@@ -781,6 +791,87 @@ ruleTester.run("no-heading-like-paragraph", rule, {
 						{
 							messageId: "escapeLeadingHash",
 							output: "> foo\n\\####### hi",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "10. > foo\n    ####### hi",
+			errors: [
+				{
+					messageId: "headingLikeParagraph",
+					data: { count: "7" },
+					line: 2,
+					column: 5,
+					endLine: 2,
+					endColumn: 12,
+					suggestions: [
+						{
+							messageId: "useMaxDepthHashes",
+							data: {
+								hashes: "#######",
+								maxDepthHashes: "######",
+							},
+							output: "10. > foo\n    ###### hi",
+						},
+						{
+							messageId: "escapeLeadingHash",
+							output: "10. > foo\n    \\####### hi",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "- > foo\n    ####### hi",
+			errors: [
+				{
+					messageId: "headingLikeParagraph",
+					data: { count: "7" },
+					line: 2,
+					column: 5,
+					endLine: 2,
+					endColumn: 12,
+					suggestions: [
+						{
+							messageId: "useMaxDepthHashes",
+							data: {
+								hashes: "#######",
+								maxDepthHashes: "######",
+							},
+							output: "- > foo\n    ###### hi",
+						},
+						{
+							messageId: "escapeLeadingHash",
+							output: "- > foo\n    \\####### hi",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "> foo\n  > ####### hi",
+			errors: [
+				{
+					messageId: "headingLikeParagraph",
+					data: { count: "7" },
+					line: 2,
+					column: 5,
+					endLine: 2,
+					endColumn: 12,
+					suggestions: [
+						{
+							messageId: "useMaxDepthHashes",
+							data: {
+								hashes: "#######",
+								maxDepthHashes: "######",
+							},
+							output: "> foo\n  > ###### hi",
+						},
+						{
+							messageId: "escapeLeadingHash",
+							output: "> foo\n  > \\####### hi",
 						},
 					],
 				},
