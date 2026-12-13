@@ -15,18 +15,16 @@
  * @typedef {"headingLikeParagraph" | "useMaxDepthHashes" | "escapeLeadingHash"} NoHeadingLikeParagraphMessageIds
  * @typedef {[]} NoHeadingLikeParagraphOptions
  * @typedef {MarkdownRuleDefinition<{ RuleOptions: NoHeadingLikeParagraphOptions, MessageIds: NoHeadingLikeParagraphMessageIds }>} NoHeadingLikeParagraphRuleDefinition
- * @typedef {string} ContainerPrefix Either ">" for a block quote or the required spaces for an indented container.
+ * @typedef {string} ContainerPrefix ">" for a block quote, "footnote" for a footnote definition, or spaces for a list item.
  */
 
 //-----------------------------------------------------------------------------
 // Helpers
 //-----------------------------------------------------------------------------
 
-/** Matches a line of text. U+2028 and U+2029 aren't line endings in Markdown, so the `m` flag can't be used instead. */
-const linePattern = /(?<=^|\r\n|[\r\n])[^\r\n]*/gu;
-
-/** Matches seven or more hash characters followed by a space, a tab, or the end of the line, like the opening sequence of an ATX heading. */
-const headingLikeParagraphPattern = /^(?<hashes>#{7,})(?=[ \t]|$)/u;
+/** Only CR and LF delimit Markdown lines. The multiline flag also matches U+2028 and U+2029. */
+const headingLikeParagraphPattern =
+	/(?:^|(?<=[\r\n]))(?<prefix>[ \t>]*)(?<hashes>#{7,})(?=[ \t\r\n]|$)/gu;
 
 /** A block quote marker includes at most one space after the angle bracket. */
 const quotePattern = / {0,3}> ?/uy;
@@ -37,8 +35,8 @@ const listItemMarkerPattern = / {0,3}(?:[*+-]|\d{1,9}[.)])( {1,4}(?=[^ ]))?/uy;
 /** The width of a tab stop. */
 const tabSize = 4;
 
-/** The columns of indentation a continuation line needs to stay inside a footnote definition. */
-const footnoteDefinitionIndent = 4;
+/** The indentation of a footnote continuation line after expanding tabs. */
+const footnoteDefinitionIndent = " ".repeat(4);
 
 /** The longest opening sequence an ATX heading allows. */
 const maxDepthHashes = "######";
@@ -72,18 +70,33 @@ function expandTabs(text) {
 function skipPrefixes(text, prefixes) {
 	let column = 0;
 
-	for (const prefix of prefixes) {
+	for (const [index, prefix] of prefixes.entries()) {
 		if (prefix === ">") {
 			quotePattern.lastIndex = column;
 			if (!quotePattern.test(text)) {
 				break;
 			}
 			column = quotePattern.lastIndex;
-		} else if (text.startsWith(prefix, column)) {
-			column += prefix.length;
-		} else {
+			continue;
+		}
+
+		// micromark can reuse the preceding footnote's indent when
+		// consecutive definitions have no further whitespace to consume.
+		if (
+			prefix === "footnote" &&
+			prefixes[index - 1] === "footnote" &&
+			text[column] !== " "
+		) {
+			continue;
+		}
+
+		const indent =
+			prefix === "footnote" ? footnoteDefinitionIndent : prefix;
+
+		if (!text.startsWith(indent, column)) {
 			break;
 		}
+		column += indent.length;
 	}
 
 	return column;
@@ -137,7 +150,7 @@ function getContainerPrefixes(node, sourceCode) {
 					sourceCode.lines[line - 1].slice(0, child.column - 1),
 				).length;
 			}
-			prefixes.push(" ".repeat(footnoteDefinitionIndent));
+			prefixes.push("footnote");
 		} else {
 			listItemMarkerPattern.lastIndex = column;
 			const match = listItemMarkerPattern.exec(text);
@@ -226,12 +239,6 @@ export default /** @satisfies {NoHeadingLikeParagraphRuleDefinition} */ ({
 
 			"paragraph:exit"(node) {
 				const maskedText = buffer.join("");
-				const { start, end } = node.position;
-				const prefixes =
-					start.line === end.line
-						? []
-						: getContainerPrefixes(node, sourceCode);
-
 				const parent = /** @type {Parents} */ (
 					sourceCode.getParent(node)
 				);
@@ -240,42 +247,37 @@ export default /** @satisfies {NoHeadingLikeParagraphRuleDefinition} */ ({
 					typeof parent.checked === "boolean" &&
 					parent.children[0] === node;
 
-				// GFM can consume the newline after a checkbox without advancing
-				// the paragraph's start line. Its offset then points to the next line.
-				const startsOnContinuationLine =
-					followsCheckbox &&
-					sourceCode.getLocFromIndex(nodeStartOffset).line >
-						start.line;
+				/** @type {ContainerPrefix[]} */
+				let prefixes;
 
-				for (const lineMatch of maskedText.matchAll(linePattern)) {
-					let content = lineMatch[0];
+				for (const match of maskedText.matchAll(
+					headingLikeParagraphPattern,
+				)) {
+					const { prefix, hashes } = match.groups;
 
-					if (lineMatch.index === 0 && !startsOnContinuationLine) {
-						if (followsCheckbox) {
-							continue;
-						}
-					} else {
-						const [rawPrefix] = /^[ \t>]*/u.exec(content);
-						const prefix = expandTabs(rawPrefix);
-						const column = skipPrefixes(prefix, prefixes);
-
-						if (!/^ {0,3}$/u.test(prefix.slice(column))) {
-							continue;
-						}
-						content = content.slice(rawPrefix.length);
-					}
-
-					const match = headingLikeParagraphPattern.exec(content);
-
-					if (match === null) {
+					// GFM can consume a newline after the checkbox without
+					// advancing the paragraph's start line.
+					if (
+						match.index === 0 &&
+						followsCheckbox &&
+						sourceCode.getLocFromIndex(nodeStartOffset).line ===
+							node.position.start.line
+					) {
 						continue;
 					}
 
-					const { hashes } = match.groups;
+					if (prefix) {
+						prefixes ??= getContainerPrefixes(node, sourceCode);
+						const expanded = expandTabs(prefix);
+						const column = skipPrefixes(expanded, prefixes);
+
+						if (!/^ {0,3}$/u.test(expanded.slice(column))) {
+							continue;
+						}
+					}
+
 					const startOffset =
-						nodeStartOffset +
-						lineMatch.index +
-						(lineMatch[0].length - content.length);
+						nodeStartOffset + match.index + prefix.length;
 					const endOffset = startOffset + hashes.length;
 
 					context.report({

@@ -34,6 +34,7 @@ ruleTester.run("no-heading-like-paragraph", rule, {
 
 		// Setext heading
 		"####### Installation\n===",
+		"####### Installation\n---",
 
 		// Not an opening sequence
 		"#######Installation",
@@ -104,6 +105,11 @@ ruleTester.run("no-heading-like-paragraph", rule, {
 		// Deeply nested block quotes without hash characters must not trigger
 		// exponential backtracking in the block quote marker prefix
 		`${"> ".repeat(30)}foo\n${"> ".repeat(30)}bar`,
+		`${"> ".repeat(30)}foo\n${"> ".repeat(30)}    ####### bar`,
+		{
+			code: "[^a]: [^b]: > foo\n        >     ####### hi",
+			language: "markdown/gfm",
+		},
 
 		// GFM
 		{
@@ -795,6 +801,33 @@ ruleTester.run("no-heading-like-paragraph", rule, {
 						{
 							messageId: "escapeLeadingHash",
 							output: "> foo\n\\####### hi",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "> foo\n   ####### bar",
+			errors: [
+				{
+					messageId: "headingLikeParagraph",
+					data: { count: "7" },
+					line: 2,
+					column: 4,
+					endLine: 2,
+					endColumn: 11,
+					suggestions: [
+						{
+							messageId: "useMaxDepthHashes",
+							data: {
+								hashes: "#######",
+								maxDepthHashes: "######",
+							},
+							output: "> foo\n   ###### bar",
+						},
+						{
+							messageId: "escapeLeadingHash",
+							output: "> foo\n   \\####### bar",
 						},
 					],
 				},
@@ -1550,6 +1583,34 @@ ruleTester.run("no-heading-like-paragraph", rule, {
 						{
 							messageId: "escapeLeadingHash",
 							output: "[^note]: Intro\n\t\\####### Heading\n\nText[^note]",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "[^a]: [^b]: > foo\n    > ####### hi",
+			language: "markdown/gfm",
+			errors: [
+				{
+					messageId: "headingLikeParagraph",
+					data: { count: "7" },
+					line: 2,
+					column: 7,
+					endLine: 2,
+					endColumn: 14,
+					suggestions: [
+						{
+							messageId: "useMaxDepthHashes",
+							data: {
+								hashes: "#######",
+								maxDepthHashes: "######",
+							},
+							output: "[^a]: [^b]: > foo\n    > ###### hi",
+						},
+						{
+							messageId: "escapeLeadingHash",
+							output: "[^a]: [^b]: > foo\n    > \\####### hi",
 						},
 					],
 				},
