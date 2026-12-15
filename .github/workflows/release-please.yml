@@ -37,12 +37,6 @@ jobs:
                   npm publish --provenance
               if: ${{ steps.release.outputs.release_created }}
 
-            - name: Publish to JSR
-              run: |
-                  npm run build --if-present
-                  npx -y jsr publish
-              if: ${{ steps.release.outputs.release_created }}
-
             # Generates the social media post
             - run: npx @humanwhocodes/social-changelog --org ${{ github.repository_owner }} --repo ${{ github.event.repository.name }} --tag ${{ steps.release.outputs.tag_name }} > social-post.txt
               if: ${{ steps.release.outputs.release_created }}

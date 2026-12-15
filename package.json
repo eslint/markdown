@@ -1,6 +1,6 @@
 {
   "name": "@eslint/markdown",
-  "version": "8.0.3",
+  "version": "9.0.0",
   "description": "The official ESLint language plugin for Markdown",
   "license": "MIT",
   "author": {
@@ -69,7 +69,6 @@
     "prepare": "npm run build",
     "test": "mocha \"tests/**/*.test.js\" --timeout 30000",
     "test:coverage": "c8 npm test",
-    "test:jsr": "npx -y jsr@latest publish --dry-run",
     "test:types": "tsc -p tests/types/tsconfig.json",
     "test:types:5.3": "npx -p typescript@5.3 -y -- tsc -p tests/types/tsconfig.legacy.json",
     "test:types:5.x": "npx -p typescript@5.x -y -- tsc -p tests/types/tsconfig.json",
@@ -82,12 +81,12 @@
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.3",
     "@eslint/js": "^10.0.1",
-    "@eslint/json": "^2.1.1",
+    "@eslint/json": "^2.1.2",
     "@types/mdast": "^4.0.4",
     "@types/unist": "^3.0.3",
     "c8": "^12.0.0",
     "dedent": "^1.7.1",
-    "eslint": "^10.8.1",
+    "eslint": "^10.15.0",
     "eslint-config-eslint": "^14.0.0",
     "eslint-markdown-parser": "0.0.0-canary.1",
     "eslint-plugin-eslint-plugin": "^7.3.2",
@@ -96,7 +95,7 @@
     "knip": "^6.0.0",
     "lint-staged": "^16.0.0",
     "mocha": "^12.0.0",
-    "prettier": "3.9.10",
+    "prettier": "3.10.2",
     "semver": "^7.7.3",
     "typescript": "^6.0.3",
     "yorkie": "^2.0.0"

@@ -183,6 +183,58 @@ describe("LegacyESLint", () => {
 			assert.strictEqual(results[0].messages[1].endLine, 8);
 		});
 
+		it("should emit correct columns in a blockquote", async () => {
+			const code = [
+				"> ```js",
+				"> var bar = baz",
+				">var foo = blah",
+				"> ```",
+			].join("\n");
+			const results = await eslint.lintText(code, {
+				filePath: "test.md",
+			});
+
+			assert.strictEqual(results[0].messages.length, 2);
+			assert.strictEqual(
+				results[0].messages[0].message,
+				"'baz' is not defined.",
+			);
+			assert.strictEqual(results[0].messages[0].line, 2);
+			assert.strictEqual(results[0].messages[0].column, 13);
+			assert.strictEqual(results[0].messages[0].endLine, 2);
+			assert.strictEqual(results[0].messages[0].endColumn, 16);
+			assert.strictEqual(
+				results[0].messages[1].message,
+				"'blah' is not defined.",
+			);
+			assert.strictEqual(results[0].messages[1].line, 3);
+			assert.strictEqual(results[0].messages[1].column, 12);
+			assert.strictEqual(results[0].messages[1].endLine, 3);
+			assert.strictEqual(results[0].messages[1].endColumn, 16);
+		});
+
+		it("should emit correct columns for a message spanning lines with different indentation", async () => {
+			const code = [
+				"> ```js",
+				"> var x = 0 ===",
+				">screenX;",
+				"> ```",
+			].join("\n");
+			const results = await eslint.lintText(code, {
+				filePath: "test.md",
+			});
+
+			assert.strictEqual(results[0].messages.length, 1);
+			assert.strictEqual(
+				results[0].messages[0].message,
+				"Expected literal to be on the right side of ===.",
+			);
+			assert.strictEqual(results[0].messages[0].line, 2);
+			assert.strictEqual(results[0].messages[0].column, 11);
+			assert.strictEqual(results[0].messages[0].endLine, 3);
+			assert.strictEqual(results[0].messages[0].endColumn, 9);
+		});
+
 		// https://github.com/eslint/markdown/issues/77
 		it("should emit correct line numbers with leading blank line", async () => {
 			const code = [
@@ -216,13 +268,13 @@ describe("LegacyESLint", () => {
 			const code = [
 				"# Hello, world!",
 				"",
-				"<!-- eslint-disable quotes -->",
-				"<!-- eslint-disable semi -->",
+				"<!-- eslint-disable yoda -->",
+				"<!-- eslint-disable no-console -->",
 				"",
 				"```js",
 				"var bar = baz",
 				"",
-				"var str = 'single quotes'",
+				"console.log(0 === window.length)",
 				"",
 				"var foo = blah",
 				"```",
@@ -328,7 +380,7 @@ describe("LegacyESLint", () => {
 			assert.strictEqual(results[0].messages[2].column, 1);
 			assert.strictEqual(
 				results[0].messages[3].message,
-				"Strings must use singlequote.",
+				"Expected literal to be on the left side of ===.",
 			);
 			assert.strictEqual(results[0].messages[3].line, 38);
 			assert.strictEqual(results[0].messages[3].column, 13);
@@ -361,7 +413,7 @@ describe("LegacyESLint", () => {
 				"",
 				"```js",
 				"// test.md/0_0.markdown/0_0.js",
-				"console.log('single quotes')",
+				"console.log(0 === window.length)",
 				"```",
 				"````",
 			].join("\n");
@@ -381,7 +433,7 @@ describe("LegacyESLint", () => {
 			assert.strictEqual(results[0].messages[0].line, 10);
 			assert.strictEqual(
 				results[0].messages[1].message,
-				"Strings must use doublequote.",
+				"Expected literal to be on the right side of ===.",
 			);
 			assert.strictEqual(results[0].messages[1].line, 10);
 		});
@@ -389,21 +441,21 @@ describe("LegacyESLint", () => {
 		describe("configuration comments", () => {
 			it("apply only to the code block immediately following", async () => {
 				const code = [
-					'<!-- eslint "quotes": ["error", "single"] -->',
+					'<!-- eslint "yoda": ["error", "always"] -->',
 					"<!-- eslint-disable no-console -->",
 					"",
 					"```js",
-					"var single = 'single';",
-					"console.log(single);",
-					'var double = "double";',
-					"console.log(double);",
+					"var literalFirst = 1 === window.length;",
+					"console.log(literalFirst);",
+					"var literalLast = window.length === 2;",
+					"console.log(literalLast);",
 					"```",
 					"",
 					"```js",
-					"var single = 'single';",
-					"console.log(single);",
-					'var double = "double";',
-					"console.log(double);",
+					"var literalFirst = 1 === window.length;",
+					"console.log(literalFirst);",
+					"var literalLast = window.length === 2;",
+					"console.log(literalLast);",
 					"```",
 				].join("\n");
 				const results = await eslint.lintText(code, {
@@ -414,12 +466,12 @@ describe("LegacyESLint", () => {
 				assert.strictEqual(results[0].messages.length, 4);
 				assert.strictEqual(
 					results[0].messages[0].message,
-					"Strings must use singlequote.",
+					"Expected literal to be on the left side of ===.",
 				);
 				assert.strictEqual(results[0].messages[0].line, 7);
 				assert.strictEqual(
 					results[0].messages[1].message,
-					"Strings must use doublequote.",
+					"Expected literal to be on the right side of ===.",
 				);
 				assert.strictEqual(results[0].messages[1].line, 12);
 				assert.strictEqual(
@@ -437,7 +489,7 @@ describe("LegacyESLint", () => {
 			// https://github.com/eslint/markdown/issues/78
 			it("preserves leading empty lines", async () => {
 				const code = [
-					"<!-- eslint lines-around-directive: ['error', 'never'] -->",
+					"<!-- eslint no-restricted-syntax: ['error', 'Program > :first-child[directive][loc.start.line>2]'] -->",
 					"",
 					"```js",
 					"",
@@ -451,10 +503,674 @@ describe("LegacyESLint", () => {
 				assert.strictEqual(results.length, 1);
 				assert.strictEqual(results[0].messages.length, 1);
 				assert.strictEqual(
-					results[0].messages[0].message,
-					'Unexpected newline before "use strict" directive.',
+					results[0].messages[0].ruleId,
+					"no-restricted-syntax",
 				);
 				assert.strictEqual(results[0].messages[0].line, 5);
+			});
+
+			describe("unused disable directives", () => {
+				let unusedDisableESLint;
+
+				beforeEach(() => {
+					unusedDisableESLint = initLegacyESLint("eslintrc.json", {
+						reportUnusedDisableDirectives: "error",
+					});
+				});
+
+				it("reports unused disable directives", async () => {
+					const code = [
+						"<!-- eslint-disable no-console -->",
+						"",
+						"```js",
+						"var answer = 42;",
+						"```",
+					].join("\n");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 1);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-console').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 1);
+					assert.strictEqual(results[0].messages[0].column, 1);
+					assert.strictEqual(results[0].messages[0].endLine, 1);
+					assert.strictEqual(results[0].messages[0].endColumn, 35);
+					assert.deepStrictEqual(results[0].messages[0].fix, {
+						range: [0, 34],
+						text: " ",
+					});
+				});
+
+				it("reports unused disable directives correctly among multiple comments", async () => {
+					const code = [
+						"# Title",
+						"",
+						"<!-- eslint-disable yoda -->",
+						"<!-- eslint-disable no-console -->",
+						"",
+						"```js",
+						"var literalFirst = 1 === window.length;",
+						"```",
+					].join("\n");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 1);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-console').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 4);
+					assert.strictEqual(results[0].messages[0].column, 1);
+					assert.strictEqual(results[0].messages[0].endLine, 4);
+					assert.strictEqual(results[0].messages[0].endColumn, 35);
+				});
+
+				it("reports unused disable-next-line directives", async () => {
+					const code = [
+						"<!-- eslint-disable-next-line no-console -->",
+						"",
+						"```js",
+						"var answer = 42;",
+						"```",
+					].join("\n");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 1);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-console').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 1);
+					assert.strictEqual(results[0].messages[0].column, 1);
+					assert.strictEqual(results[0].messages[0].endLine, 1);
+					assert.strictEqual(results[0].messages[0].endColumn, 45);
+				});
+
+				it("reports unused disable directives when paired with eslint-enable", async () => {
+					const code = [
+						"<!-- eslint-disable no-console -->",
+						"<!-- eslint-enable no-console -->",
+						"",
+						"```js",
+						"var answer = 42;",
+						"```",
+					].join("\n");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 1);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-console').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 1);
+					assert.strictEqual(results[0].messages[0].column, 1);
+					assert.strictEqual(results[0].messages[0].endLine, 1);
+					assert.strictEqual(results[0].messages[0].endColumn, 35);
+				});
+
+				it("reports unused disable directives spanning multiple lines", async () => {
+					const code = [
+						"<!--",
+						"eslint-disable",
+						"no-console",
+						"-->",
+						"",
+						"```js",
+						"var answer = 42;",
+						"```",
+					].join("\n");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 1);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-console').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 1);
+					assert.strictEqual(results[0].messages[0].column, 1);
+					assert.strictEqual(results[0].messages[0].endLine, 4);
+					assert.strictEqual(results[0].messages[0].endColumn, 4);
+				});
+
+				it("reports code block errors alongside an unused directive in a blockquote", async () => {
+					const code = [
+						"> <!--",
+						"> eslint-disable no-console, no-alert",
+						"> -->",
+						">",
+						"> ```js",
+						"> console.log(missingVariable);",
+						"> ```",
+					].join("\n");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 2);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-alert').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 1);
+					assert.strictEqual(results[0].messages[0].column, 3);
+					assert.strictEqual(results[0].messages[0].endLine, 3);
+					assert.strictEqual(results[0].messages[0].endColumn, 6);
+					assert.strictEqual(
+						results[0].messages[1].ruleId,
+						"no-undef",
+					);
+					assert.strictEqual(
+						results[0].messages[1].message,
+						"'missingVariable' is not defined.",
+					);
+					assert.strictEqual(results[0].messages[1].line, 6);
+					assert.strictEqual(results[0].messages[1].column, 15);
+					assert.strictEqual(results[0].messages[1].endLine, 6);
+					assert.strictEqual(results[0].messages[1].endColumn, 30);
+				});
+
+				it("reports code block errors alongside an unused directive in a list item", async () => {
+					const code = [
+						"- <!--",
+						"  eslint-disable no-console, no-alert",
+						"  -->",
+						"",
+						"  ```js",
+						"  console.log(missingVariable);",
+						"  ```",
+					].join("\n");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 2);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-alert').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 1);
+					assert.strictEqual(results[0].messages[0].column, 3);
+					assert.strictEqual(results[0].messages[0].endLine, 3);
+					assert.strictEqual(results[0].messages[0].endColumn, 6);
+					assert.strictEqual(
+						results[0].messages[1].ruleId,
+						"no-undef",
+					);
+					assert.strictEqual(
+						results[0].messages[1].message,
+						"'missingVariable' is not defined.",
+					);
+					assert.strictEqual(results[0].messages[1].line, 6);
+					assert.strictEqual(results[0].messages[1].column, 15);
+					assert.strictEqual(results[0].messages[1].endLine, 6);
+					assert.strictEqual(results[0].messages[1].endColumn, 30);
+				});
+
+				it("reports only the directive comment when other HTML follows it", async () => {
+					const code = [
+						"<!-- eslint-disable no-console -- justification -->Important<!-- comment -->",
+						"",
+						"```js",
+						"var answer = 42;",
+						"```",
+					].join("\n");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 1);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-console').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 1);
+					assert.strictEqual(results[0].messages[0].column, 1);
+					assert.strictEqual(results[0].messages[0].endLine, 1);
+					assert.strictEqual(results[0].messages[0].endColumn, 52);
+				});
+
+				it("reports only a multiline directive comment when other HTML follows it in a blockquote", async () => {
+					const code = [
+						"> <!--",
+						"> eslint-disable no-console",
+						"> -->Important<!-- comment -->",
+						">",
+						"> ```js",
+						"> var answer = 42;",
+						"> ```",
+					].join("\n");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 1);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-console').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 1);
+					assert.strictEqual(results[0].messages[0].column, 3);
+					assert.strictEqual(results[0].messages[0].endLine, 3);
+					assert.strictEqual(results[0].messages[0].endColumn, 6);
+				});
+			});
+
+			describe("autofixing unused disable directives", () => {
+				let fixUnusedEslint;
+
+				beforeEach(() => {
+					fixUnusedEslint = initLegacyESLint("eslintrc.json", {
+						fix: true,
+						reportUnusedDisableDirectives: "error",
+					});
+				});
+
+				it("removes the entire HTML comment when all rules are unused", async () => {
+					const code = [
+						"<!-- eslint-disable no-console -->",
+						"",
+						"```js",
+						"var answer = 42;",
+						"```",
+					].join("\n");
+
+					const expected = [
+						" ",
+						"",
+						"```js",
+						"var answer = 42;",
+						"```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("partially removes unused rules from the end of an HTML comment", async () => {
+					const code = [
+						"<!-- eslint-disable no-undef, no-console -->",
+						"",
+						"```js",
+						"var answer = missingVariable;",
+						"```",
+					].join("\n");
+
+					const expected = [
+						"<!-- eslint-disable no-undef -->",
+						"",
+						"```js",
+						"var answer = missingVariable;",
+						"```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("partially removes unused rules from the beginning of an HTML comment", async () => {
+					const code = [
+						"<!-- eslint-disable no-console, no-undef -->",
+						"",
+						"```js",
+						"var answer = missingVariable;",
+						"```",
+					].join("\n");
+
+					const expected = [
+						"<!-- eslint-disable no-undef -->",
+						"",
+						"```js",
+						"var answer = missingVariable;",
+						"```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("partially removes unused rules from the middle of an HTML comment", async () => {
+					const code = [
+						"<!-- eslint-disable no-console, no-alert, no-undef -->",
+						"",
+						"```js",
+						"console.log(missingVariable);",
+						"```",
+					].join("\n");
+
+					const expected = [
+						"<!-- eslint-disable no-console, no-undef -->",
+						"",
+						"```js",
+						"console.log(missingVariable);",
+						"```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("removes unused rules from a multiline HTML comment", async () => {
+					const code = [
+						"<!--",
+						"eslint-disable no-console, no-alert, no-undef",
+						"-->",
+						"",
+						"```js",
+						"console.log(missingVariable);",
+						"```",
+					].join("\n");
+
+					const expected = [
+						"<!--",
+						"eslint-disable no-console, no-undef",
+						"-->",
+						"",
+						"```js",
+						"console.log(missingVariable);",
+						"```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("removes unused rules from a multiline HTML comment in a blockquote", async () => {
+					const code = [
+						"> <!--",
+						"> eslint-disable no-console, no-alert, no-undef",
+						"> -->",
+						">",
+						"> ```js",
+						"> console.log(missingVariable);",
+						"> ```",
+					].join("\n");
+
+					const expected = [
+						"> <!--",
+						"> eslint-disable no-console, no-undef",
+						"> -->",
+						">",
+						"> ```js",
+						"> console.log(missingVariable);",
+						"> ```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("removes unused rules from a multiline HTML comment in a nested blockquote", async () => {
+					const code = [
+						"> > <!--",
+						"> > eslint-disable no-console, no-alert, no-undef",
+						"> > -->",
+						"> >",
+						"> > ```js",
+						"> > console.log(missingVariable);",
+						"> > ```",
+					].join("\n");
+
+					const expected = [
+						"> > <!--",
+						"> > eslint-disable no-console, no-undef",
+						"> > -->",
+						"> >",
+						"> > ```js",
+						"> > console.log(missingVariable);",
+						"> > ```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("removes unused rules from a multiline HTML comment in a list item", async () => {
+					const code = [
+						"- <!--",
+						"  eslint-disable no-console, no-alert, no-undef",
+						"  -->",
+						"",
+						"  ```js",
+						"  console.log(missingVariable);",
+						"  ```",
+					].join("\n");
+
+					const expected = [
+						"- <!--",
+						"  eslint-disable no-console, no-undef",
+						"  -->",
+						"",
+						"  ```js",
+						"  console.log(missingVariable);",
+						"  ```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("removes an unused rule listed on its own line of an HTML comment in a blockquote", async () => {
+					const code = [
+						"> <!--",
+						"> eslint-disable no-console,",
+						"> no-alert,",
+						"> no-undef",
+						"> -->",
+						">",
+						"> ```js",
+						"> console.log(missingVariable);",
+						"> ```",
+					].join("\n");
+
+					const expected = [
+						"> <!--",
+						"> eslint-disable no-console,",
+						"> no-undef",
+						"> -->",
+						">",
+						"> ```js",
+						"> console.log(missingVariable);",
+						"> ```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("removes an unused rule from the first line of a multiline HTML comment in a blockquote", async () => {
+					const code = [
+						"> <!-- eslint-disable no-alert,",
+						"> no-console, no-undef -->",
+						">",
+						"> ```js",
+						"> console.log(missingVariable);",
+						"> ```",
+					].join("\n");
+
+					const expected = [
+						"> <!-- eslint-disable no-console, no-undef -->",
+						">",
+						"> ```js",
+						"> console.log(missingVariable);",
+						"> ```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("removes the entire multiline HTML comment in a blockquote when all rules are unused", async () => {
+					const code = [
+						"> <!--",
+						"> eslint-disable no-console",
+						"> -->",
+						">",
+						"> ```js",
+						"> var answer = 42;",
+						"> ```",
+					].join("\n");
+
+					const expected = [
+						">  ",
+						">",
+						"> ```js",
+						"> var answer = 42;",
+						"> ```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("keeps code block error locations correct after removing an unused rule in a blockquote", async () => {
+					const code = [
+						"> <!--",
+						"> eslint-disable no-console, no-alert",
+						"> -->",
+						">",
+						"> ```js",
+						"> console.log(missingVariable);",
+						"> ```",
+					].join("\n");
+
+					const expected = [
+						"> <!--",
+						"> eslint-disable no-console",
+						"> -->",
+						">",
+						"> ```js",
+						"> console.log(missingVariable);",
+						"> ```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+					assert.strictEqual(results[0].messages.length, 1);
+					assert.strictEqual(
+						results[0].messages[0].ruleId,
+						"no-undef",
+					);
+					assert.strictEqual(results[0].messages[0].line, 6);
+					assert.strictEqual(results[0].messages[0].column, 15);
+					assert.strictEqual(results[0].messages[0].endLine, 6);
+					assert.strictEqual(results[0].messages[0].endColumn, 30);
+				});
+
+				it("removes only the directive comment when other HTML follows it", async () => {
+					const code = [
+						"<!-- eslint-disable no-console -- justification -->Important<!-- comment -->",
+						"",
+						"```js",
+						"var answer = 42;",
+						"```",
+					].join("\n");
+
+					const expected = [
+						" Important<!-- comment -->",
+						"",
+						"```js",
+						"var answer = 42;",
+						"```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("removes only a multiline directive comment when other HTML follows it in a blockquote", async () => {
+					const code = [
+						"> <!--",
+						"> eslint-disable no-console",
+						"> -->Important<!-- comment -->",
+						">",
+						"> ```js",
+						"> var answer = 42;",
+						"> ```",
+					].join("\n");
+
+					const expected = [
+						">  Important<!-- comment -->",
+						">",
+						"> ```js",
+						"> var answer = 42;",
+						"> ```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
 			});
 		});
 
@@ -468,7 +1184,7 @@ describe("LegacyESLint", () => {
 					"This is Markdown.",
 					"",
 					"```js",
-					"console.log('Hello, world!')",
+					'console["log"]("Hello, world!")',
 					"```",
 				].join("\n");
 				const expected = [
@@ -491,8 +1207,8 @@ describe("LegacyESLint", () => {
 					"This is Markdown.",
 					"",
 					"```js",
-					"console.log('Hello, world!')",
-					"console.log('Hello, world!')",
+					'console["log"]("Hello, world!")',
+					'console["log"]("Hello, world!")',
 					"```",
 				].join("\n");
 				const expected = [
@@ -516,11 +1232,11 @@ describe("LegacyESLint", () => {
 					"This is Markdown.",
 					"",
 					"```js",
-					"console.log('Hello, world!')",
+					'console["log"]("Hello, world!")',
 					"```",
 					"",
 					"```js",
-					"console.log('Hello, world!')",
+					'console["log"]("Hello, world!")',
 					"```",
 				].join("\n");
 				const expected = [
@@ -548,7 +1264,7 @@ describe("LegacyESLint", () => {
 					"",
 					"```js",
 					"function test() {",
-					"    console.log('Hello, world!')",
+					'    console["log"]("Hello, world!")',
 					"}",
 					"```",
 				].join("\n");
@@ -575,7 +1291,7 @@ describe("LegacyESLint", () => {
 					"",
 					"```js",
 					"function test() {",
-					"\tconsole.log('Hello, world!')",
+					'\tconsole["log"]("Hello, world!")',
 					"}",
 					"```",
 				].join("\n");
@@ -601,14 +1317,14 @@ describe("LegacyESLint", () => {
 					"This is Markdown.",
 					"",
 					"```js",
-					"'use strict'",
+					"0 === window.length",
 					"```",
 				].join("\n");
 				const expected = [
 					"This is Markdown.",
 					"",
 					"```js",
-					'"use strict"',
+					"window.length === 0",
 					"```",
 				].join("\n");
 				const results = await eslint.lintText(input, {
@@ -624,7 +1340,7 @@ describe("LegacyESLint", () => {
 					"This is Markdown.",
 					"",
 					"````js",
-					"console.log('Hello, world!')",
+					'console["log"]("Hello, world!")',
 					"````",
 				].join("\n");
 				const expected = [
@@ -644,14 +1360,14 @@ describe("LegacyESLint", () => {
 
 			it("with configuration comments", async () => {
 				const input = [
-					"<!-- eslint semi: 2 -->",
+					"<!-- eslint no-unused-labels: 2 -->",
 					"",
 					"```js",
-					"console.log('Hello, world!')",
+					'log: console["log"]("Hello, world!");',
 					"```",
 				].join("\n");
 				const expected = [
-					"<!-- eslint semi: 2 -->",
+					"<!-- eslint no-unused-labels: 2 -->",
 					"",
 					"```js",
 					'console.log("Hello, world!");',
@@ -670,7 +1386,7 @@ describe("LegacyESLint", () => {
 					"- Inside a list",
 					"",
 					"  ```js",
-					"  console.log('Hello, world!')",
+					'  console["log"]("Hello, world!")',
 					"  ```",
 				].join("\n");
 				const expected = [
@@ -693,11 +1409,11 @@ describe("LegacyESLint", () => {
 					"- Inside a list",
 					"",
 					"   ```js",
-					"   console.log('Hello, world!')",
-					"   console.log('Hello, world!')",
+					'   console["log"]("Hello, world!")',
+					'   console["log"]("Hello, world!")',
 					"   ",
 					"   var obj = {",
-					"     hello: 'value'",
+					"     hello: window['name']",
 					"   }",
 					"   ```",
 				].join("\n");
@@ -709,7 +1425,7 @@ describe("LegacyESLint", () => {
 					'   console.log("Hello, world!")',
 					"   ",
 					"   var obj = {",
-					'     hello: "value"',
+					"     hello: window.name",
 					"   }",
 					"   ```",
 				].join("\n");
@@ -727,19 +1443,19 @@ describe("LegacyESLint", () => {
 					"",
 					"```js",
 					"console.log('Hello, \\",
-					"world!')",
+					"world!' === window.name)",
 					"console.log('Hello, \\",
-					"world!')",
+					"world!' === window.name)",
 					"```",
 				].join("\r\n");
 				const expected = [
 					"This is Markdown.",
 					"",
 					"```js",
-					'console.log("Hello, \\',
-					'world!")',
-					'console.log("Hello, \\',
-					'world!")',
+					"console.log(window.name === 'Hello, \\",
+					"world!')",
+					"console.log(window.name === 'Hello, \\",
+					"world!')",
 					"```",
 				].join("\r\n");
 				const results = await eslint.lintText(input, {
@@ -757,8 +1473,8 @@ describe("LegacyESLint", () => {
 						"This is Markdown.",
 						"",
 						" ```js",
-						" console.log('Hello, world!')",
-						" console.log('Hello, world!')",
+						' console["log"]("Hello, world!")',
+						' console["log"]("Hello, world!")',
 						" ```",
 					].join("\n");
 					const expected = [
@@ -782,8 +1498,8 @@ describe("LegacyESLint", () => {
 						"This is Markdown.",
 						"",
 						"  ```js",
-						"  console.log('Hello, world!')",
-						"  console.log('Hello, world!')",
+						'  console["log"]("Hello, world!")',
+						'  console["log"]("Hello, world!")',
 						"  ```",
 					].join("\n");
 					const expected = [
@@ -807,8 +1523,8 @@ describe("LegacyESLint", () => {
 						"This is Markdown.",
 						"",
 						"   ```js",
-						"   console.log('Hello, world!')",
-						"   console.log('Hello, world!')",
+						'   console["log"]("Hello, world!")',
+						'   console["log"]("Hello, world!")',
 						"   ```",
 					].join("\n");
 					const expected = [
@@ -832,8 +1548,8 @@ describe("LegacyESLint", () => {
 						"This is Markdown.",
 						"",
 						" ```js",
-						" console.log('Hello, world!')",
-						" console.log('Hello, world!')",
+						' console["log"]("Hello, world!")',
+						' console["log"]("Hello, world!")',
 						"   ```",
 					].join("\n");
 					const expected = [
@@ -857,9 +1573,9 @@ describe("LegacyESLint", () => {
 						"This is Markdown.",
 						"",
 						"   ```js",
-						" console.log('Hello, world!')",
-						"  console.log('Hello, world!')",
-						"     console.log('Hello, world!')",
+						' console["log"]("Hello, world!")',
+						'  console["log"]("Hello, world!")',
+						'     console["log"]("Hello, world!")',
 						"   ```",
 					].join("\n");
 					const expected = [
@@ -885,19 +1601,19 @@ describe("LegacyESLint", () => {
 						"",
 						"   ```js",
 						"   console.log('Hello, \\",
-						"   world!')",
+						"   world!' === window.name)",
 						"   console.log('Hello, \\",
-						"   world!')",
+						"   world!' === window.name)",
 						"   ```",
 					].join("\n");
 					const expected = [
 						"This is Markdown.",
 						"",
 						"   ```js",
-						'   console.log("Hello, \\',
-						'   world!")',
-						'   console.log("Hello, \\',
-						'   world!")',
+						"   console.log(window.name === 'Hello, \\",
+						"   world!')",
+						"   console.log(window.name === 'Hello, \\",
+						"   world!')",
 						"   ```",
 					].join("\n");
 					const results = await eslint.lintText(input, {
@@ -911,10 +1627,10 @@ describe("LegacyESLint", () => {
 				it("underindented multiline autofix", async () => {
 					const input = [
 						"   ```js",
-						" console.log('Hello, world!')",
+						' console["log"]("Hello, world!")',
 						"  console.log('Hello, \\",
-						"  world!')",
-						"     console.log('Hello, world!')",
+						"  world!' === window.name)",
+						'     console["log"]("Hello, world!")',
 						"   ```",
 					].join("\n");
 
@@ -925,8 +1641,8 @@ describe("LegacyESLint", () => {
 					const expected = [
 						"   ```js",
 						' console.log("Hello, world!")',
-						'  console.log("Hello, \\',
-						'   world!")',
+						"  console.log(window.name === 'Hello, \\",
+						"   world!')",
 						'     console.log("Hello, world!")',
 						"   ```",
 					].join("\n");
@@ -944,19 +1660,19 @@ describe("LegacyESLint", () => {
 						"",
 						">   ```js",
 						">   console.log('Hello, \\",
-						">   world!')",
+						">   world!' === window.name)",
 						">   console.log('Hello, \\",
-						">   world!')",
+						">   world!' === window.name)",
 						">   ```",
 					].join("\n");
 					const expected = [
 						"This is Markdown.",
 						"",
 						">   ```js",
-						'>   console.log("Hello, \\',
-						'>   world!")',
-						'>   console.log("Hello, \\',
-						'>   world!")',
+						">   console.log(window.name === 'Hello, \\",
+						">   world!')",
+						">   console.log(window.name === 'Hello, \\",
+						">   world!')",
 						">   ```",
 					].join("\n");
 					const results = await eslint.lintText(input, {
@@ -976,9 +1692,9 @@ describe("LegacyESLint", () => {
 						"> >   ```js",
 						"> >  console.log('Hello, \\",
 						"> > new\\",
-						"> > world!')",
+						"> > world!' === window.name)",
 						"> >  console.log('Hello, \\",
-						"> >    world!')",
+						"> >    world!' === window.name)",
 						"> >   ```",
 					].join("\n");
 
@@ -992,11 +1708,11 @@ describe("LegacyESLint", () => {
 						"> This is a nested blockquote.",
 						">",
 						"> >   ```js",
-						'> >  console.log("Hello, \\',
+						"> >  console.log(window.name === 'Hello, \\",
 						"> >   new\\",
-						'> >   world!")',
-						'> >  console.log("Hello, \\',
-						'> >    world!")',
+						"> >   world!')",
+						"> >  console.log(window.name === 'Hello, \\",
+						"> >    world!')",
 						"> >   ```",
 					].join("\n");
 					const results = await eslint.lintText(input, {
@@ -1011,18 +1727,18 @@ describe("LegacyESLint", () => {
 					const input = [
 						"This is Markdown.",
 						"",
-						"<!-- eslint semi: 2 -->",
+						"<!-- eslint no-unused-labels: 2 -->",
 						"<!-- global foo: true -->",
 						"",
 						" ```js",
-						" console.log('Hello, world!')",
-						" console.log('Hello, world!')",
+						' log: console["log"]("Hello, world!");',
+						' log: console["log"]("Hello, world!");',
 						" ```",
 					].join("\n");
 					const expected = [
 						"This is Markdown.",
 						"",
-						"<!-- eslint semi: 2 -->",
+						"<!-- eslint no-unused-labels: 2 -->",
 						"<!-- global foo: true -->",
 						"",
 						" ```js",
@@ -1042,19 +1758,19 @@ describe("LegacyESLint", () => {
 					const input = [
 						"This is Markdown.",
 						"",
-						"<!-- eslint semi: 2 -->",
+						"<!-- eslint no-unused-labels: 2 -->",
 						"<!-- global foo: true -->",
 						"",
 						"  ```js",
-						" console.log('Hello, world!')",
-						"  console.log('Hello, world!')",
-						"   console.log('Hello, world!')",
+						' log: console["log"]("Hello, world!");',
+						'  log: console["log"]("Hello, world!");',
+						'   log: console["log"]("Hello, world!");',
 						"  ```",
 					].join("\n");
 					const expected = [
 						"This is Markdown.",
 						"",
-						"<!-- eslint semi: 2 -->",
+						"<!-- eslint no-unused-labels: 2 -->",
 						"<!-- global foo: true -->",
 						"",
 						"  ```js",
@@ -1077,8 +1793,8 @@ describe("LegacyESLint", () => {
 							"- This is a Markdown list.",
 							"",
 							"  ```js",
-							"  console.log('Hello, world!')",
-							"  console.log('Hello, world!')",
+							'  console["log"]("Hello, world!")',
+							'  console["log"]("Hello, world!")',
 							"  ```",
 						].join("\n");
 						const expected = [
@@ -1102,8 +1818,8 @@ describe("LegacyESLint", () => {
 							"- This is a Markdown list.",
 							"",
 							"   ```js",
-							"   console.log('Hello, world!')",
-							"   console.log('Hello, world!')",
+							'   console["log"]("Hello, world!")',
+							'   console["log"]("Hello, world!")',
 							"   ```",
 						].join("\n");
 						const expected = [
@@ -1128,29 +1844,29 @@ describe("LegacyESLint", () => {
 				const input = [
 					"## Hello!",
 					"",
-					"<!-- eslint semi: 2 -->",
+					"<!-- eslint no-unused-labels: 2 -->",
 					"",
 					"```js",
 					"var obj = {",
-					"  some: 'value'",
+					"  some: window['name']",
 					"}",
 					"",
-					"console.log('opop');",
+					'console["log"]("opop");',
 					"",
 					"function hello() {",
-					"  return false",
+					"  done: return false;",
 					"};",
 					"```",
 				].join("\n");
 				const expected = [
 					"## Hello!",
 					"",
-					"<!-- eslint semi: 2 -->",
+					"<!-- eslint no-unused-labels: 2 -->",
 					"",
 					"```js",
 					"var obj = {",
-					'  some: "value"',
-					"};",
+					"  some: window.name",
+					"}",
 					"",
 					'console.log("opop");',
 					"",
@@ -1302,6 +2018,58 @@ describe("FlatESLint", () => {
 			assert.strictEqual(results[0].messages[1].endLine, 8);
 		});
 
+		it("should emit correct columns in a blockquote", async () => {
+			const code = [
+				"> ```js",
+				"> var bar = baz",
+				">var foo = blah",
+				"> ```",
+			].join("\n");
+			const results = await eslint.lintText(code, {
+				filePath: "test.md",
+			});
+
+			assert.strictEqual(results[0].messages.length, 2);
+			assert.strictEqual(
+				results[0].messages[0].message,
+				"'baz' is not defined.",
+			);
+			assert.strictEqual(results[0].messages[0].line, 2);
+			assert.strictEqual(results[0].messages[0].column, 13);
+			assert.strictEqual(results[0].messages[0].endLine, 2);
+			assert.strictEqual(results[0].messages[0].endColumn, 16);
+			assert.strictEqual(
+				results[0].messages[1].message,
+				"'blah' is not defined.",
+			);
+			assert.strictEqual(results[0].messages[1].line, 3);
+			assert.strictEqual(results[0].messages[1].column, 12);
+			assert.strictEqual(results[0].messages[1].endLine, 3);
+			assert.strictEqual(results[0].messages[1].endColumn, 16);
+		});
+
+		it("should emit correct columns for a message spanning lines with different indentation", async () => {
+			const code = [
+				"> ```js",
+				"> var x = 0 ===",
+				">screenX;",
+				"> ```",
+			].join("\n");
+			const results = await eslint.lintText(code, {
+				filePath: "test.md",
+			});
+
+			assert.strictEqual(results[0].messages.length, 1);
+			assert.strictEqual(
+				results[0].messages[0].message,
+				"Expected literal to be on the right side of ===.",
+			);
+			assert.strictEqual(results[0].messages[0].line, 2);
+			assert.strictEqual(results[0].messages[0].column, 11);
+			assert.strictEqual(results[0].messages[0].endLine, 3);
+			assert.strictEqual(results[0].messages[0].endColumn, 9);
+		});
+
 		// https://github.com/eslint/markdown/issues/77
 		it("should emit correct line numbers with leading blank line", async () => {
 			const code = [
@@ -1335,13 +2103,13 @@ describe("FlatESLint", () => {
 			const code = [
 				"# Hello, world!",
 				"",
-				"<!-- eslint-disable quotes -->",
-				"<!-- eslint-disable semi -->",
+				"<!-- eslint-disable yoda -->",
+				"<!-- eslint-disable no-console -->",
 				"",
 				"```js",
 				"var bar = baz",
 				"",
-				"var str = 'single quotes'",
+				"console.log(0 === window.length)",
 				"",
 				"var foo = blah",
 				"```",
@@ -1447,7 +2215,7 @@ describe("FlatESLint", () => {
 			assert.strictEqual(results[0].messages[2].column, 1);
 			assert.strictEqual(
 				results[0].messages[3].message,
-				"Strings must use singlequote.",
+				"Expected literal to be on the left side of ===.",
 			);
 			assert.strictEqual(results[0].messages[3].line, 38);
 			assert.strictEqual(results[0].messages[3].column, 13);
@@ -1495,7 +2263,7 @@ describe("FlatESLint", () => {
 				"",
 				"```js",
 				"// test.md/0_0.markdown/0_0.js",
-				"console.log('single quotes')",
+				"console.log(0 === window.length)",
 				"```",
 				"````",
 			].join("\n");
@@ -1515,7 +2283,7 @@ describe("FlatESLint", () => {
 			assert.strictEqual(results[0].messages[0].line, 10);
 			assert.strictEqual(
 				results[0].messages[1].message,
-				"Strings must use doublequote.",
+				"Expected literal to be on the right side of ===.",
 			);
 			assert.strictEqual(results[0].messages[1].line, 10);
 		});
@@ -1523,21 +2291,21 @@ describe("FlatESLint", () => {
 		describe("configuration comments", () => {
 			it("apply only to the code block immediately following", async () => {
 				const code = [
-					'<!-- eslint "quotes": ["error", "single"] -->',
+					'<!-- eslint "yoda": ["error", "always"] -->',
 					"<!-- eslint-disable no-console -->",
 					"",
 					"```js",
-					"var single = 'single';",
-					"console.log(single);",
-					'var double = "double";',
-					"console.log(double);",
+					"var literalFirst = 1 === window.length;",
+					"console.log(literalFirst);",
+					"var literalLast = window.length === 2;",
+					"console.log(literalLast);",
 					"```",
 					"",
 					"```js",
-					"var single = 'single';",
-					"console.log(single);",
-					'var double = "double";',
-					"console.log(double);",
+					"var literalFirst = 1 === window.length;",
+					"console.log(literalFirst);",
+					"var literalLast = window.length === 2;",
+					"console.log(literalLast);",
 					"```",
 				].join("\n");
 				const results = await eslint.lintText(code, {
@@ -1548,12 +2316,12 @@ describe("FlatESLint", () => {
 				assert.strictEqual(results[0].messages.length, 4);
 				assert.strictEqual(
 					results[0].messages[0].message,
-					"Strings must use singlequote.",
+					"Expected literal to be on the left side of ===.",
 				);
 				assert.strictEqual(results[0].messages[0].line, 7);
 				assert.strictEqual(
 					results[0].messages[1].message,
-					"Strings must use doublequote.",
+					"Expected literal to be on the right side of ===.",
 				);
 				assert.strictEqual(results[0].messages[1].line, 12);
 				assert.strictEqual(
@@ -1571,7 +2339,7 @@ describe("FlatESLint", () => {
 			// https://github.com/eslint/markdown/issues/78
 			it("preserves leading empty lines", async () => {
 				const code = [
-					"<!-- eslint lines-around-directive: ['error', 'never'] -->",
+					"<!-- eslint no-restricted-syntax: ['error', 'Program > :first-child[directive][loc.start.line>2]'] -->",
 					"",
 					"```js",
 					"",
@@ -1585,10 +2353,682 @@ describe("FlatESLint", () => {
 				assert.strictEqual(results.length, 1);
 				assert.strictEqual(results[0].messages.length, 1);
 				assert.strictEqual(
-					results[0].messages[0].message,
-					'Unexpected newline before "use strict" directive.',
+					results[0].messages[0].ruleId,
+					"no-restricted-syntax",
 				);
 				assert.strictEqual(results[0].messages[0].line, 5);
+			});
+
+			describe("unused disable directives", () => {
+				let unusedDisableESLint;
+
+				beforeEach(() => {
+					unusedDisableESLint = initFlatESLint("eslint.config.js", {
+						overrideConfig: {
+							linterOptions: {
+								reportUnusedDisableDirectives: "error",
+							},
+						},
+					});
+				});
+
+				it("reports unused disable directives", async () => {
+					const code = [
+						"<!-- eslint-disable no-console -->",
+						"",
+						"```js",
+						"const answer = 42;",
+						"```",
+					].join("\n");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 1);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-console').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 1);
+					assert.strictEqual(results[0].messages[0].column, 1);
+					assert.strictEqual(results[0].messages[0].endLine, 1);
+					assert.strictEqual(results[0].messages[0].endColumn, 35);
+					assert.deepStrictEqual(results[0].messages[0].fix, {
+						range: [0, 34],
+						text: " ",
+					});
+				});
+
+				it("reports unused disable directives correctly among multiple comments", async () => {
+					const code = [
+						"# Title",
+						"",
+						"<!-- eslint-disable yoda -->",
+						"<!-- eslint-disable no-console -->",
+						"",
+						"```js",
+						"const literalFirst = 1 === window.length;",
+						"```",
+					].join("\n");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 1);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-console').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 4);
+					assert.strictEqual(results[0].messages[0].column, 1);
+					assert.strictEqual(results[0].messages[0].endLine, 4);
+					assert.strictEqual(results[0].messages[0].endColumn, 35);
+				});
+
+				it("reports unused disable-next-line directives", async () => {
+					const code = [
+						"<!-- eslint-disable-next-line no-console -->",
+						"",
+						"```js",
+						"const answer = 42;",
+						"```",
+					].join("\n");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 1);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-console').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 1);
+					assert.strictEqual(results[0].messages[0].column, 1);
+					assert.strictEqual(results[0].messages[0].endLine, 1);
+					assert.strictEqual(results[0].messages[0].endColumn, 45);
+				});
+
+				it("reports unused disable directives when paired with eslint-enable", async () => {
+					const code = [
+						"<!-- eslint-disable no-console -->",
+						"<!-- eslint-enable no-console -->",
+						"",
+						"```js",
+						"const answer = 42;",
+						"```",
+					].join("\n");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 1);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-console').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 1);
+					assert.strictEqual(results[0].messages[0].column, 1);
+					assert.strictEqual(results[0].messages[0].endLine, 1);
+					assert.strictEqual(results[0].messages[0].endColumn, 35);
+				});
+
+				it("reports unused disable directives spanning multiple lines", async () => {
+					const code = [
+						"<!--",
+						"eslint-disable",
+						"no-console",
+						"-->",
+						"",
+						"```js",
+						"const answer = 42;",
+						"```",
+					].join("\n");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 1);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-console').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 1);
+					assert.strictEqual(results[0].messages[0].column, 1);
+					assert.strictEqual(results[0].messages[0].endLine, 4);
+					assert.strictEqual(results[0].messages[0].endColumn, 4);
+				});
+
+				it("reports code block errors alongside an unused directive in a blockquote", async () => {
+					const code = [
+						"> <!--",
+						"> eslint-disable no-console, no-alert",
+						"> -->",
+						">",
+						"> ```js",
+						"> console.log(missingVariable);",
+						"> ```",
+					].join("\n");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 2);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-alert').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 1);
+					assert.strictEqual(results[0].messages[0].column, 3);
+					assert.strictEqual(results[0].messages[0].endLine, 3);
+					assert.strictEqual(results[0].messages[0].endColumn, 6);
+					assert.strictEqual(
+						results[0].messages[1].ruleId,
+						"no-undef",
+					);
+					assert.strictEqual(
+						results[0].messages[1].message,
+						"'missingVariable' is not defined.",
+					);
+					assert.strictEqual(results[0].messages[1].line, 6);
+					assert.strictEqual(results[0].messages[1].column, 15);
+					assert.strictEqual(results[0].messages[1].endLine, 6);
+					assert.strictEqual(results[0].messages[1].endColumn, 30);
+				});
+
+				it("reports code block errors alongside an unused directive in a list item", async () => {
+					const code = [
+						"- <!--",
+						"  eslint-disable no-console, no-alert",
+						"  -->",
+						"",
+						"  ```js",
+						"  console.log(missingVariable);",
+						"  ```",
+					].join("\n");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 2);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-alert').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 1);
+					assert.strictEqual(results[0].messages[0].column, 3);
+					assert.strictEqual(results[0].messages[0].endLine, 3);
+					assert.strictEqual(results[0].messages[0].endColumn, 6);
+					assert.strictEqual(
+						results[0].messages[1].ruleId,
+						"no-undef",
+					);
+					assert.strictEqual(
+						results[0].messages[1].message,
+						"'missingVariable' is not defined.",
+					);
+					assert.strictEqual(results[0].messages[1].line, 6);
+					assert.strictEqual(results[0].messages[1].column, 15);
+					assert.strictEqual(results[0].messages[1].endLine, 6);
+					assert.strictEqual(results[0].messages[1].endColumn, 30);
+				});
+
+				it("reports only the directive comment when other HTML follows it", async () => {
+					const code = [
+						"<!-- eslint-disable no-console -- justification -->Important<!-- comment -->",
+						"",
+						"```js",
+						"const answer = 42;",
+						"```",
+					].join("\n");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 1);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-console').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 1);
+					assert.strictEqual(results[0].messages[0].column, 1);
+					assert.strictEqual(results[0].messages[0].endLine, 1);
+					assert.strictEqual(results[0].messages[0].endColumn, 52);
+				});
+
+				it("reports only a multiline directive comment when other HTML follows it in a blockquote", async () => {
+					const code = [
+						"> <!--",
+						"> eslint-disable no-console",
+						"> -->Important<!-- comment -->",
+						">",
+						"> ```js",
+						"> const answer = 42;",
+						"> ```",
+					].join("\n");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 1);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-console').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 1);
+					assert.strictEqual(results[0].messages[0].column, 3);
+					assert.strictEqual(results[0].messages[0].endLine, 3);
+					assert.strictEqual(results[0].messages[0].endColumn, 6);
+				});
+			});
+
+			describe("autofixing unused disable directives", () => {
+				let fixUnusedEslint;
+
+				beforeEach(() => {
+					fixUnusedEslint = initFlatESLint("eslint.config.js", {
+						fix: true,
+						overrideConfig: {
+							linterOptions: {
+								reportUnusedDisableDirectives: "error",
+							},
+						},
+					});
+				});
+
+				it("removes the entire HTML comment when all rules are unused", async () => {
+					const code = [
+						"<!-- eslint-disable no-console -->",
+						"",
+						"```js",
+						"const answer = 42;",
+						"```",
+					].join("\n");
+
+					const expected = [
+						" ",
+						"",
+						"```js",
+						"const answer = 42;",
+						"```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("partially removes unused rules from the end of an HTML comment", async () => {
+					const code = [
+						"<!-- eslint-disable no-undef, no-console -->",
+						"",
+						"```js",
+						"const answer = missingVariable;",
+						"```",
+					].join("\n");
+
+					const expected = [
+						"<!-- eslint-disable no-undef -->",
+						"",
+						"```js",
+						"const answer = missingVariable;",
+						"```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("partially removes unused rules from the beginning of an HTML comment", async () => {
+					const code = [
+						"<!-- eslint-disable no-console, no-undef -->",
+						"",
+						"```js",
+						"const answer = missingVariable;",
+						"```",
+					].join("\n");
+
+					const expected = [
+						"<!-- eslint-disable no-undef -->",
+						"",
+						"```js",
+						"const answer = missingVariable;",
+						"```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("partially removes unused rules from the middle of an HTML comment", async () => {
+					const code = [
+						"<!-- eslint-disable no-console, no-alert, no-undef -->",
+						"",
+						"```js",
+						"console.log(missingVariable);",
+						"```",
+					].join("\n");
+
+					const expected = [
+						"<!-- eslint-disable no-console, no-undef -->",
+						"",
+						"```js",
+						"console.log(missingVariable);",
+						"```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("removes unused rules from a multiline HTML comment", async () => {
+					const code = [
+						"<!--",
+						"eslint-disable no-console, no-alert, no-undef",
+						"-->",
+						"",
+						"```js",
+						"console.log(missingVariable);",
+						"```",
+					].join("\n");
+
+					const expected = [
+						"<!--",
+						"eslint-disable no-console, no-undef",
+						"-->",
+						"",
+						"```js",
+						"console.log(missingVariable);",
+						"```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("removes unused rules from a multiline HTML comment in a blockquote", async () => {
+					const code = [
+						"> <!--",
+						"> eslint-disable no-console, no-alert, no-undef",
+						"> -->",
+						">",
+						"> ```js",
+						"> console.log(missingVariable);",
+						"> ```",
+					].join("\n");
+
+					const expected = [
+						"> <!--",
+						"> eslint-disable no-console, no-undef",
+						"> -->",
+						">",
+						"> ```js",
+						"> console.log(missingVariable);",
+						"> ```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("removes unused rules from a multiline HTML comment in a nested blockquote", async () => {
+					const code = [
+						"> > <!--",
+						"> > eslint-disable no-console, no-alert, no-undef",
+						"> > -->",
+						"> >",
+						"> > ```js",
+						"> > console.log(missingVariable);",
+						"> > ```",
+					].join("\n");
+
+					const expected = [
+						"> > <!--",
+						"> > eslint-disable no-console, no-undef",
+						"> > -->",
+						"> >",
+						"> > ```js",
+						"> > console.log(missingVariable);",
+						"> > ```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("removes unused rules from a multiline HTML comment in a list item", async () => {
+					const code = [
+						"- <!--",
+						"  eslint-disable no-console, no-alert, no-undef",
+						"  -->",
+						"",
+						"  ```js",
+						"  console.log(missingVariable);",
+						"  ```",
+					].join("\n");
+
+					const expected = [
+						"- <!--",
+						"  eslint-disable no-console, no-undef",
+						"  -->",
+						"",
+						"  ```js",
+						"  console.log(missingVariable);",
+						"  ```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("removes an unused rule listed on its own line of an HTML comment in a blockquote", async () => {
+					const code = [
+						"> <!--",
+						"> eslint-disable no-console,",
+						"> no-alert,",
+						"> no-undef",
+						"> -->",
+						">",
+						"> ```js",
+						"> console.log(missingVariable);",
+						"> ```",
+					].join("\n");
+
+					const expected = [
+						"> <!--",
+						"> eslint-disable no-console,",
+						"> no-undef",
+						"> -->",
+						">",
+						"> ```js",
+						"> console.log(missingVariable);",
+						"> ```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("removes an unused rule from the first line of a multiline HTML comment in a blockquote", async () => {
+					const code = [
+						"> <!-- eslint-disable no-alert,",
+						"> no-console, no-undef -->",
+						">",
+						"> ```js",
+						"> console.log(missingVariable);",
+						"> ```",
+					].join("\n");
+
+					const expected = [
+						"> <!-- eslint-disable no-console, no-undef -->",
+						">",
+						"> ```js",
+						"> console.log(missingVariable);",
+						"> ```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("removes the entire multiline HTML comment in a blockquote when all rules are unused", async () => {
+					const code = [
+						"> <!--",
+						"> eslint-disable no-console",
+						"> -->",
+						">",
+						"> ```js",
+						"> const answer = 42;",
+						"> ```",
+					].join("\n");
+
+					const expected = [
+						">  ",
+						">",
+						"> ```js",
+						"> const answer = 42;",
+						"> ```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("keeps code block error locations correct after removing an unused rule in a blockquote", async () => {
+					const code = [
+						"> <!--",
+						"> eslint-disable no-console, no-alert",
+						"> -->",
+						">",
+						"> ```js",
+						"> console.log(missingVariable);",
+						"> ```",
+					].join("\n");
+
+					const expected = [
+						"> <!--",
+						"> eslint-disable no-console",
+						"> -->",
+						">",
+						"> ```js",
+						"> console.log(missingVariable);",
+						"> ```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+					assert.strictEqual(results[0].messages.length, 1);
+					assert.strictEqual(
+						results[0].messages[0].ruleId,
+						"no-undef",
+					);
+					assert.strictEqual(results[0].messages[0].line, 6);
+					assert.strictEqual(results[0].messages[0].column, 15);
+					assert.strictEqual(results[0].messages[0].endLine, 6);
+					assert.strictEqual(results[0].messages[0].endColumn, 30);
+				});
+
+				it("removes only the directive comment when other HTML follows it", async () => {
+					const code = [
+						"<!-- eslint-disable no-console -- justification -->Important<!-- comment -->",
+						"",
+						"```js",
+						"const answer = 42;",
+						"```",
+					].join("\n");
+
+					const expected = [
+						" Important<!-- comment -->",
+						"",
+						"```js",
+						"const answer = 42;",
+						"```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("removes only a multiline directive comment when other HTML follows it in a blockquote", async () => {
+					const code = [
+						"> <!--",
+						"> eslint-disable no-console",
+						"> -->Important<!-- comment -->",
+						">",
+						"> ```js",
+						"> const answer = 42;",
+						"> ```",
+					].join("\n");
+
+					const expected = [
+						">  Important<!-- comment -->",
+						">",
+						"> ```js",
+						"> const answer = 42;",
+						"> ```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
 			});
 		});
 
@@ -1602,7 +3042,7 @@ describe("FlatESLint", () => {
 					"This is Markdown.",
 					"",
 					"```js",
-					"console.log('Hello, world!')",
+					'console["log"]("Hello, world!")',
 					"```",
 				].join("\n");
 				const expected = [
@@ -1625,8 +3065,8 @@ describe("FlatESLint", () => {
 					"This is Markdown.",
 					"",
 					"```js",
-					"console.log('Hello, world!')",
-					"console.log('Hello, world!')",
+					'console["log"]("Hello, world!")',
+					'console["log"]("Hello, world!")',
 					"```",
 				].join("\n");
 				const expected = [
@@ -1650,11 +3090,11 @@ describe("FlatESLint", () => {
 					"This is Markdown.",
 					"",
 					"```js",
-					"console.log('Hello, world!')",
+					'console["log"]("Hello, world!")',
 					"```",
 					"",
 					"```js",
-					"console.log('Hello, world!')",
+					'console["log"]("Hello, world!")',
 					"```",
 				].join("\n");
 				const expected = [
@@ -1682,7 +3122,7 @@ describe("FlatESLint", () => {
 					"",
 					"```js",
 					"function test() {",
-					"    console.log('Hello, world!')",
+					'    console["log"]("Hello, world!")',
 					"}",
 					"```",
 				].join("\n");
@@ -1709,7 +3149,7 @@ describe("FlatESLint", () => {
 					"",
 					"```js",
 					"function test() {",
-					"\tconsole.log('Hello, world!')",
+					'\tconsole["log"]("Hello, world!")',
 					"}",
 					"```",
 				].join("\n");
@@ -1735,14 +3175,14 @@ describe("FlatESLint", () => {
 					"This is Markdown.",
 					"",
 					"```js",
-					"'use strict'",
+					"0 === window.length",
 					"```",
 				].join("\n");
 				const expected = [
 					"This is Markdown.",
 					"",
 					"```js",
-					'"use strict"',
+					"window.length === 0",
 					"```",
 				].join("\n");
 				const results = await eslint.lintText(input, {
@@ -1758,7 +3198,7 @@ describe("FlatESLint", () => {
 					"This is Markdown.",
 					"",
 					"````js",
-					"console.log('Hello, world!')",
+					'console["log"]("Hello, world!")',
 					"````",
 				].join("\n");
 				const expected = [
@@ -1778,14 +3218,14 @@ describe("FlatESLint", () => {
 
 			it("with configuration comments", async () => {
 				const input = [
-					"<!-- eslint semi: 2 -->",
+					"<!-- eslint no-unused-labels: 2 -->",
 					"",
 					"```js",
-					"console.log('Hello, world!')",
+					'log: console["log"]("Hello, world!");',
 					"```",
 				].join("\n");
 				const expected = [
-					"<!-- eslint semi: 2 -->",
+					"<!-- eslint no-unused-labels: 2 -->",
 					"",
 					"```js",
 					'console.log("Hello, world!");',
@@ -1804,7 +3244,7 @@ describe("FlatESLint", () => {
 					"- Inside a list",
 					"",
 					"  ```js",
-					"  console.log('Hello, world!')",
+					'  console["log"]("Hello, world!")',
 					"  ```",
 				].join("\n");
 				const expected = [
@@ -1827,11 +3267,11 @@ describe("FlatESLint", () => {
 					"- Inside a list",
 					"",
 					"   ```js",
-					"   console.log('Hello, world!')",
-					"   console.log('Hello, world!')",
+					'   console["log"]("Hello, world!")',
+					'   console["log"]("Hello, world!")',
 					"   ",
 					"   var obj = {",
-					"     hello: 'value'",
+					"     hello: window['name']",
 					"   }",
 					"   ```",
 				].join("\n");
@@ -1843,7 +3283,7 @@ describe("FlatESLint", () => {
 					'   console.log("Hello, world!")',
 					"   ",
 					"   var obj = {",
-					'     hello: "value"',
+					"     hello: window.name",
 					"   }",
 					"   ```",
 				].join("\n");
@@ -1861,19 +3301,19 @@ describe("FlatESLint", () => {
 					"",
 					"```js",
 					"console.log('Hello, \\",
-					"world!')",
+					"world!' === window.name)",
 					"console.log('Hello, \\",
-					"world!')",
+					"world!' === window.name)",
 					"```",
 				].join("\r\n");
 				const expected = [
 					"This is Markdown.",
 					"",
 					"```js",
-					'console.log("Hello, \\',
-					'world!")',
-					'console.log("Hello, \\',
-					'world!")',
+					"console.log(window.name === 'Hello, \\",
+					"world!')",
+					"console.log(window.name === 'Hello, \\",
+					"world!')",
 					"```",
 				].join("\r\n");
 				const results = await eslint.lintText(input, {
@@ -1891,8 +3331,8 @@ describe("FlatESLint", () => {
 						"This is Markdown.",
 						"",
 						" ```js",
-						" console.log('Hello, world!')",
-						" console.log('Hello, world!')",
+						' console["log"]("Hello, world!")',
+						' console["log"]("Hello, world!")',
 						" ```",
 					].join("\n");
 					const expected = [
@@ -1916,8 +3356,8 @@ describe("FlatESLint", () => {
 						"This is Markdown.",
 						"",
 						"  ```js",
-						"  console.log('Hello, world!')",
-						"  console.log('Hello, world!')",
+						'  console["log"]("Hello, world!")',
+						'  console["log"]("Hello, world!")',
 						"  ```",
 					].join("\n");
 					const expected = [
@@ -1941,8 +3381,8 @@ describe("FlatESLint", () => {
 						"This is Markdown.",
 						"",
 						"   ```js",
-						"   console.log('Hello, world!')",
-						"   console.log('Hello, world!')",
+						'   console["log"]("Hello, world!")',
+						'   console["log"]("Hello, world!")',
 						"   ```",
 					].join("\n");
 					const expected = [
@@ -1966,8 +3406,8 @@ describe("FlatESLint", () => {
 						"This is Markdown.",
 						"",
 						" ```js",
-						" console.log('Hello, world!')",
-						" console.log('Hello, world!')",
+						' console["log"]("Hello, world!")',
+						' console["log"]("Hello, world!")',
 						"   ```",
 					].join("\n");
 					const expected = [
@@ -1991,9 +3431,9 @@ describe("FlatESLint", () => {
 						"This is Markdown.",
 						"",
 						"   ```js",
-						" console.log('Hello, world!')",
-						"  console.log('Hello, world!')",
-						"     console.log('Hello, world!')",
+						' console["log"]("Hello, world!")',
+						'  console["log"]("Hello, world!")',
+						'     console["log"]("Hello, world!")',
 						"   ```",
 					].join("\n");
 					const expected = [
@@ -2019,19 +3459,19 @@ describe("FlatESLint", () => {
 						"",
 						"   ```js",
 						"   console.log('Hello, \\",
-						"   world!')",
+						"   world!' === window.name)",
 						"   console.log('Hello, \\",
-						"   world!')",
+						"   world!' === window.name)",
 						"   ```",
 					].join("\n");
 					const expected = [
 						"This is Markdown.",
 						"",
 						"   ```js",
-						'   console.log("Hello, \\',
-						'   world!")',
-						'   console.log("Hello, \\',
-						'   world!")',
+						"   console.log(window.name === 'Hello, \\",
+						"   world!')",
+						"   console.log(window.name === 'Hello, \\",
+						"   world!')",
 						"   ```",
 					].join("\n");
 					const results = await eslint.lintText(input, {
@@ -2045,10 +3485,10 @@ describe("FlatESLint", () => {
 				it("underindented multiline autofix", async () => {
 					const input = [
 						"   ```js",
-						" console.log('Hello, world!')",
+						' console["log"]("Hello, world!")',
 						"  console.log('Hello, \\",
-						"  world!')",
-						"     console.log('Hello, world!')",
+						"  world!' === window.name)",
+						'     console["log"]("Hello, world!")',
 						"   ```",
 					].join("\n");
 
@@ -2059,8 +3499,8 @@ describe("FlatESLint", () => {
 					const expected = [
 						"   ```js",
 						' console.log("Hello, world!")',
-						'  console.log("Hello, \\',
-						'   world!")',
+						"  console.log(window.name === 'Hello, \\",
+						"   world!')",
 						'     console.log("Hello, world!")',
 						"   ```",
 					].join("\n");
@@ -2078,19 +3518,19 @@ describe("FlatESLint", () => {
 						"",
 						">   ```js",
 						">   console.log('Hello, \\",
-						">   world!')",
+						">   world!' === window.name)",
 						">   console.log('Hello, \\",
-						">   world!')",
+						">   world!' === window.name)",
 						">   ```",
 					].join("\n");
 					const expected = [
 						"This is Markdown.",
 						"",
 						">   ```js",
-						'>   console.log("Hello, \\',
-						'>   world!")',
-						'>   console.log("Hello, \\',
-						'>   world!")',
+						">   console.log(window.name === 'Hello, \\",
+						">   world!')",
+						">   console.log(window.name === 'Hello, \\",
+						">   world!')",
 						">   ```",
 					].join("\n");
 					const results = await eslint.lintText(input, {
@@ -2110,9 +3550,9 @@ describe("FlatESLint", () => {
 						"> >   ```js",
 						"> >  console.log('Hello, \\",
 						"> > new\\",
-						"> > world!')",
+						"> > world!' === window.name)",
 						"> >  console.log('Hello, \\",
-						"> >    world!')",
+						"> >    world!' === window.name)",
 						"> >   ```",
 					].join("\n");
 
@@ -2126,11 +3566,11 @@ describe("FlatESLint", () => {
 						"> This is a nested blockquote.",
 						">",
 						"> >   ```js",
-						'> >  console.log("Hello, \\',
+						"> >  console.log(window.name === 'Hello, \\",
 						"> >   new\\",
-						'> >   world!")',
-						'> >  console.log("Hello, \\',
-						'> >    world!")',
+						"> >   world!')",
+						"> >  console.log(window.name === 'Hello, \\",
+						"> >    world!')",
 						"> >   ```",
 					].join("\n");
 					const results = await eslint.lintText(input, {
@@ -2145,18 +3585,18 @@ describe("FlatESLint", () => {
 					const input = [
 						"This is Markdown.",
 						"",
-						"<!-- eslint semi: 2 -->",
+						"<!-- eslint no-unused-labels: 2 -->",
 						"<!-- global foo: true -->",
 						"",
 						" ```js",
-						" console.log('Hello, world!')",
-						" console.log('Hello, world!')",
+						' log: console["log"]("Hello, world!");',
+						' log: console["log"]("Hello, world!");',
 						" ```",
 					].join("\n");
 					const expected = [
 						"This is Markdown.",
 						"",
-						"<!-- eslint semi: 2 -->",
+						"<!-- eslint no-unused-labels: 2 -->",
 						"<!-- global foo: true -->",
 						"",
 						" ```js",
@@ -2176,19 +3616,19 @@ describe("FlatESLint", () => {
 					const input = [
 						"This is Markdown.",
 						"",
-						"<!-- eslint semi: 2 -->",
+						"<!-- eslint no-unused-labels: 2 -->",
 						"<!-- global foo: true -->",
 						"",
 						"  ```js",
-						" console.log('Hello, world!')",
-						"  console.log('Hello, world!')",
-						"   console.log('Hello, world!')",
+						' log: console["log"]("Hello, world!");',
+						'  log: console["log"]("Hello, world!");',
+						'   log: console["log"]("Hello, world!");',
 						"  ```",
 					].join("\n");
 					const expected = [
 						"This is Markdown.",
 						"",
-						"<!-- eslint semi: 2 -->",
+						"<!-- eslint no-unused-labels: 2 -->",
 						"<!-- global foo: true -->",
 						"",
 						"  ```js",
@@ -2211,8 +3651,8 @@ describe("FlatESLint", () => {
 							"- This is a Markdown list.",
 							"",
 							"  ```js",
-							"  console.log('Hello, world!')",
-							"  console.log('Hello, world!')",
+							'  console["log"]("Hello, world!")',
+							'  console["log"]("Hello, world!")',
 							"  ```",
 						].join("\n");
 						const expected = [
@@ -2236,8 +3676,8 @@ describe("FlatESLint", () => {
 							"- This is a Markdown list.",
 							"",
 							"   ```js",
-							"   console.log('Hello, world!')",
-							"   console.log('Hello, world!')",
+							'   console["log"]("Hello, world!")',
+							'   console["log"]("Hello, world!")',
 							"   ```",
 						].join("\n");
 						const expected = [
@@ -2262,29 +3702,29 @@ describe("FlatESLint", () => {
 				const input = [
 					"## Hello!",
 					"",
-					"<!-- eslint semi: 2 -->",
+					"<!-- eslint no-unused-labels: 2 -->",
 					"",
 					"```js",
 					"var obj = {",
-					"  some: 'value'",
+					"  some: window['name']",
 					"}",
 					"",
-					"console.log('opop');",
+					'console["log"]("opop");',
 					"",
 					"function hello() {",
-					"  return false",
+					"  done: return false;",
 					"};",
 					"```",
 				].join("\n");
 				const expected = [
 					"## Hello!",
 					"",
-					"<!-- eslint semi: 2 -->",
+					"<!-- eslint no-unused-labels: 2 -->",
 					"",
 					"```js",
 					"var obj = {",
-					'  some: "value"',
-					"};",
+					"  some: window.name",
+					"}",
 					"",
 					'console.log("opop");',
 					"",

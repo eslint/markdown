@@ -1,4 +1,4 @@
-import markdown from "@eslint/markdown";
+import markdown, { MarkdownLanguage } from "@eslint/markdown";
 import type {
 	MarkdownLanguageOptions,
 	MarkdownParser,
@@ -11,7 +11,7 @@ import type {
 	RangeMap,
 	Block,
 } from "@eslint/markdown";
-import type { Plugin, SourceLocation, SourceRange } from "@eslint/core";
+import type { File, Plugin, SourceLocation, SourceRange } from "@eslint/core";
 import type { ESLint, Linter } from "eslint";
 import type { Position } from "unist";
 import type {
@@ -69,7 +69,15 @@ const validBlock: Block = {
 
 	// `BlockBase` properties
 	baseIndentText: "  ",
-	comments: ["// A comment"],
+	comments: [
+		{
+			text: "eslint-disable",
+			position: {
+				start: { line: 1, column: 1, offset: 0 },
+				end: { line: 1, column: 15, offset: 14 },
+			},
+		},
+	],
 	rangeMap: [{ indent: 2, js: 0, md: 4 }],
 };
 
@@ -83,7 +91,9 @@ validBlock.data satisfies CodeData | undefined;
 
 // Verify `Block` has `BlockBase` properties
 validBlock.baseIndentText satisfies string;
-validBlock.comments satisfies string[];
+validBlock.comments satisfies { text: string; position: Position }[];
+validBlock.comments[0].text satisfies string;
+validBlock.comments[0].position satisfies Position;
 validBlock.rangeMap satisfies RangeMap[];
 
 // Verify `RangeMap` structure
@@ -179,6 +189,20 @@ typeof processorPlugins satisfies {};
 ({}) as Math satisfies BlockContentMap["math"];
 ({}) as Math satisfies RootContent;
 ({}) as Math satisfies RootContentMap["math"];
+
+// Check that constructor options and mode are optional.
+new MarkdownLanguage();
+new MarkdownLanguage(undefined);
+new MarkdownLanguage({});
+
+// Check that language options can be omitted or explicitly undefined.
+markdown.languages.commonmark.validateLanguageOptions();
+markdown.languages.commonmark.validateLanguageOptions(undefined);
+
+// Check that parse context can be omitted or explicitly undefined.
+declare const file: File;
+markdown.languages.commonmark.parse(file);
+markdown.languages.commonmark.parse(file, undefined);
 
 const validLanguageOptions1: MarkdownLanguageOptions = {
 	frontmatter: false,

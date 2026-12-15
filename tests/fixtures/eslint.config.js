@@ -9,12 +9,15 @@ export default [
 		languageOptions: {
 			globals: globals.browser,
 		},
+		linterOptions: {
+			reportUnusedDisableDirectives: "off",
+		},
 		rules: {
-			"eol-last": "error",
+			"dot-notation": "error",
 			"no-console": "error",
 			"no-undef": "error",
-			quotes: "error",
-			"spaced-comment": "error",
+			"no-warning-comments": ["error", { terms: ["eslint-disable"] }],
+			yoda: "error",
 		},
 	},
 	{

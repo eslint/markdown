@@ -110,4 +110,6 @@ If you have a specific use case that requires multiple H1 headings in a single M
 
 ## Prior Art
 
-* [MD025 - Multiple top-level headings in the same document](https://github.com/DavidAnson/markdownlint/blob/main/doc/md025.md)
+* [MD025 - Multiple top level headers in the same document](https://github.com/markdownlint/markdownlint/blob/main/docs/RULES.md#md025---multiple-top-level-headers-in-the-same-document)
+* [MD025 - single-h1](https://github.com/DavidAnson/markdownlint/blob/main/doc/md025.md#md025---multiple-top-level-headings-in-the-same-document)
+* [remark-lint-no-multiple-toplevel-headings](https://github.com/remarkjs/remark-lint/tree/main/packages/remark-lint-no-multiple-toplevel-headings#remark-lint-no-multiple-toplevel-headings)

@@ -55,7 +55,7 @@ const jsonFrontmatterConfig = {
 /**
  * Create parser options based on `mode` and `languageOptions`.
  * @param {MarkdownParserMode} mode The markdown parser mode.
- * @param {MarkdownLanguageOptions} languageOptions Language options.
+ * @param {MarkdownLanguageOptions} [languageOptions] Language options.
  * @returns {{extensions: Extensions, mdastExtensions: MdastExtensions}} Parser options for micromark and mdast.
  */
 function createParserOptions(mode, languageOptions) {

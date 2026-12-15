@@ -73,4 +73,4 @@ If you aren't concerned with metadata in info strings, you can safely disable th
 
 ## Prior Art
 
-* [MD040 - Fenced code blocks should have a language specified](https://github.com/DavidAnson/markdownlint/blob/main/doc/md040.md)
+* [MD040 - fenced-code-language](https://github.com/DavidAnson/markdownlint/blob/main/doc/md040.md#md040---fenced-code-blocks-should-have-a-language-specified)
