@@ -250,13 +250,7 @@ export class MarkdownLanguage {
 
 		const {
 			parser = this.defaultLanguageOptions.parser,
-			parserOptions: {
-				// eslint-disable-next-line no-unused-vars -- Excluded from parser arguments.
-				parser: unusedParser,
-				// eslint-disable-next-line no-unused-vars -- Excluded from parser arguments.
-				parserOptions: unusedParserOptions,
-				...restParserOptions
-			} = {},
+			parserOptions = {},
 			...restLanguageOptions
 		} = context?.languageOptions ?? {};
 
@@ -269,7 +263,7 @@ export class MarkdownLanguage {
 		try {
 			const root = parser.parse(text, {
 				...restLanguageOptions,
-				...restParserOptions,
+				...parserOptions,
 				mode: this.#mode,
 			});
 

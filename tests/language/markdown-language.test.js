@@ -493,7 +493,7 @@ describe("MarkdownLanguage", () => {
 			assert.strictEqual(result.ast.children[0].type, "paragraph");
 		});
 
-		it("should omit `parser` and `parserOptions` from custom parser arguments", () => {
+		it("should forward nested `parser` and `parserOptions` to the custom parser", () => {
 			const language = new MarkdownLanguage();
 			let receivedOptions;
 
@@ -509,7 +509,7 @@ describe("MarkdownLanguage", () => {
 						},
 						parserOptions: {
 							parser: "nested-parser",
-							parserOptions: {},
+							parserOptions: { math: true },
 							customOption: true,
 						},
 					},
@@ -517,6 +517,8 @@ describe("MarkdownLanguage", () => {
 			);
 
 			assert.deepStrictEqual(receivedOptions, {
+				parser: "nested-parser",
+				parserOptions: { math: true },
 				customOption: true,
 				mode: "commonmark",
 			});

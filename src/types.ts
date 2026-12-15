@@ -160,36 +160,20 @@ export type MarkdownParser = ObjectMetaProperties & {
 	 */
 	parse(
 		text: string,
-
-		/*
-		 * Don't use `Omit<MarkdownLanguageOptions, "parser" | "parserOptions">` here.
-		 * Because `MarkdownLanguageOptions` has a string index signature,
-		 * `Omit` would lose its named option properties.
-		 */
-		options: MarkdownLanguageOptions & {
+		options: MarkdownOptions & {
 			/**
 			 * The mode of the Markdown parser to use.
 			 * @default "commonmark"
 			 */
 			mode: MarkdownParserMode;
-
-			/**
-			 * Parsers cannot override the `parser` used by the language.
-			 */
-			parser?: never;
-
-			/**
-			 * Parsers cannot receive `parserOptions` as a nested object.
-			 */
-			parserOptions?: never;
 		},
 	): Root;
 };
 
 /**
- * Language options provided for Markdown files.
+ * Options shared by the Markdown language and its parsers.
  */
-export interface MarkdownLanguageOptions extends LanguageOptions {
+interface MarkdownOptions extends LanguageOptions {
 	/**
 	 * The options for parsing frontmatter.
 	 * @default false
@@ -201,7 +185,12 @@ export interface MarkdownLanguageOptions extends LanguageOptions {
 	 * @default false
 	 */
 	math?: boolean;
+}
 
+/**
+ * Language options provided for Markdown files.
+ */
+export interface MarkdownLanguageOptions extends MarkdownOptions {
 	/**
 	 * An object with a `parse()` method and optional metadata properties.
 	 * If not configured, the default ESLint Markdown parser (`mdast-util-from-markdown`) will be used.

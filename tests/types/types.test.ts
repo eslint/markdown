@@ -245,8 +245,13 @@ const invalidLanguageOptions2: MarkdownLanguageOptions = {
 declare const parserOptions: Parameters<MarkdownParser["parse"]>[1];
 parserOptions.frontmatter satisfies MarkdownLanguageOptions["frontmatter"];
 parserOptions.math satisfies MarkdownLanguageOptions["math"];
-parserOptions.parser satisfies undefined;
-parserOptions.parserOptions satisfies undefined;
+
+// Parser-specific options can use the same names as language options.
+const customParserOptions: typeof parserOptions = {
+	mode: "commonmark",
+	parser: "nested-parser",
+	parserOptions: ["custom-option"],
+};
 
 (): MarkdownRuleDefinition => ({
 	create({ sourceCode }): MarkdownRuleVisitor {
