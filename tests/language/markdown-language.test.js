@@ -493,6 +493,28 @@ describe("MarkdownLanguage", () => {
 			assert.strictEqual(result.ast.children[0].type, "paragraph");
 		});
 
+		it("should not forward unknown language options to the parser", () => {
+			const language = new MarkdownLanguage();
+			let receivedOptions;
+
+			language.parse(
+				{ body: "", path: "test.md" },
+				{
+					languageOptions: {
+						parser: {
+							parse(text, options) {
+								receivedOptions = options;
+								return { type: "root", children: [] };
+							},
+						},
+						customOption: true,
+					},
+				},
+			);
+
+			assert.ok(!Object.hasOwn(receivedOptions, "customOption"));
+		});
+
 		it("should forward nested `parser` and `parserOptions` to the custom parser", () => {
 			const language = new MarkdownLanguage();
 			let receivedOptions;
@@ -517,6 +539,8 @@ describe("MarkdownLanguage", () => {
 			);
 
 			assert.deepStrictEqual(receivedOptions, {
+				frontmatter: undefined,
+				math: undefined,
 				parser: "nested-parser",
 				parserOptions: { math: true },
 				customOption: true,

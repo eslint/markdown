@@ -262,7 +262,8 @@ export class MarkdownLanguage {
 		 */
 		try {
 			const root = parser.parse(text, {
-				...restLanguageOptions,
+				frontmatter: restLanguageOptions.frontmatter,
+				math: restLanguageOptions.math,
 				...parserOptions,
 				mode: this.#mode,
 			});
