@@ -263,3 +263,5 @@ Each ESLint run uses its own rule configuration and checks for unused disable di
 For example, placing `<!-- eslint-disable markdown/no-multiple-h1 -->` before a fenced code block can suppress an error on a second H1 heading later in the document. If ESLint removes the comment with `--fix` while linting the code block, it will report the previously suppressed error the next time it lints the Markdown content.
 
 To prevent the processor from copying an `eslint-disable` or `eslint-enable` comment into a code block, place a Markdown paragraph or heading between the comment and the code block. Blank lines alone are not enough to separate them. This workaround does not apply to `eslint-disable-next-line`, which must remain directly above the line it suppresses.
+
+If the same comment disables both a Markdown rule and a rule for the code block, separating it from the fence also removes the suppression for the code-block rule. Keep the Markdown rule in the HTML comment and disable the code-block rule inside the fence using a comment such as `/* eslint-disable no-alert */` in a JavaScript block.
