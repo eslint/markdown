@@ -16,7 +16,7 @@ import { normalizeIdentifier } from "../util.js";
 /**
  * @import { Definition, FootnoteDefinition } from "mdast";
  * @import { MarkdownRuleDefinition } from "../types.js";
- * @typedef {"unusedDefinition" | "unusedFootnoteDefinition"} NoUnusedDefinitionsMessageIds
+ * @typedef {"unusedDefinition" | "unusedFootnoteDefinition" | "removeUnusedDefinition" | "removeUnusedFootnoteDefinition"} NoUnusedDefinitionsMessageIds
  * @typedef {[{ allowDefinitions?: string[], allowFootnoteDefinitions?: string[], checkFootnoteDefinitions?: boolean }]} NoUnusedDefinitionsOptions
  * @typedef {MarkdownRuleDefinition<{ RuleOptions: NoUnusedDefinitionsOptions, MessageIds: NoUnusedDefinitionsMessageIds }>} NoUnusedDefinitionsRuleDefinition
  */
@@ -37,11 +37,16 @@ export default /** @satisfies {NoUnusedDefinitionsRuleDefinition} */ ({
 			url: "https://github.com/eslint/markdown/blob/main/docs/rules/no-unused-definitions.md",
 		},
 
+		hasSuggestions: true,
+
 		messages: {
 			unusedDefinition:
 				"Unexpected unused definition `{{ identifier }}` (label: `{{ label }}`) found.",
 			unusedFootnoteDefinition:
 				"Unexpected unused footnote definition `{{ identifier }}` (label: `{{ label }}`) found.",
+			removeUnusedDefinition: "Remove the unused definition.",
+			removeUnusedFootnoteDefinition:
+				"Remove the unused footnote definition.",
 		},
 
 		schema: [
@@ -141,6 +146,14 @@ export default /** @satisfies {NoUnusedDefinitionsRuleDefinition} */ ({
 								identifier: definition.identifier,
 								label: definition.label.trim(),
 							},
+							suggest: [
+								{
+									messageId: "removeUnusedDefinition",
+									fix(fixer) {
+										return fixer.remove(definition);
+									},
+								},
+							],
 						});
 					}
 				}
@@ -158,6 +171,14 @@ export default /** @satisfies {NoUnusedDefinitionsRuleDefinition} */ ({
 								identifier: footnoteDefinition.identifier,
 								label: footnoteDefinition.label,
 							},
+							suggest: [
+								{
+									messageId: "removeUnusedFootnoteDefinition",
+									fix(fixer) {
+										return fixer.remove(footnoteDefinition);
+									},
+								},
+							],
 						});
 					}
 				}
