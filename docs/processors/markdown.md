@@ -14,7 +14,7 @@ Here is some regular Markdown text that will be ignored.
 ```js
 // This also gets linted
 
-/* eslint quotes: [2, "double"] */
+/* eslint no-alert: "error" */
 
 function hello() {
     console.log("Hello, world!");
@@ -181,17 +181,18 @@ The processor will convert HTML comments immediately preceding a code block into
 This permits configuring ESLint via configuration comments while keeping the configuration comments themselves hidden when the markdown is rendered.
 Comment bodies are passed through unmodified, so the plugin supports any [configuration comments](https://eslint.org/docs/latest/use/configure) supported by ESLint itself.
 
-This example enables the `alert` global variable, disables the `no-alert` rule, and configures the `quotes` rule to prefer single quotes:
+This example enables the `alert` global variable, disables the `no-alert` rule, and configures the `yoda` rule to require literals on the left side of comparisons:
 
 <!-- eslint-skip -->
 
 ````markdown
 <!-- global alert -->
 <!-- eslint-disable no-alert -->
-<!-- eslint quotes: ["error", "single"] -->
+<!-- eslint yoda: ["error", "always"] -->
 
 ```js
-alert('Hello, world!');
+const answer = 6 * 7;
+alert(42 === answer);
 ```
 ````
 
