@@ -326,6 +326,32 @@ ruleTester.run("no-html", rule, {
 			],
 		},
 		{
+			code: "<!--><b>text</b><!-- <i>hidden</i> -->",
+			errors: [
+				{
+					messageId: "disallowedElement",
+					data: { name: "b" },
+					line: 1,
+					column: 6,
+					endLine: 1,
+					endColumn: 9,
+				},
+			],
+		},
+		{
+			code: "<!---><b>text</b><!-- <i>hidden</i> -->",
+			errors: [
+				{
+					messageId: "disallowedElement",
+					data: { name: "b" },
+					line: 1,
+					column: 7,
+					endLine: 1,
+					endColumn: 10,
+				},
+			],
+		},
+		{
 			code: "<custom-element>Hello world!</custom-element>",
 			options: [{ allowed: ["em"] }],
 			errors: [
