@@ -493,22 +493,6 @@ ruleTester.run("no-html", rule, {
 			],
 		},
 		{
-			code: "<div><><br /></></div>",
-			options: [{ allowed: ["div"] }],
-			errors: [
-				{
-					messageId: "disallowedElement",
-					line: 1,
-					column: 8,
-					endLine: 1,
-					endColumn: 14,
-					data: {
-						name: "br",
-					},
-				},
-			],
-		},
-		{
 			code: "<div>Hello world!</div>",
 			options: [{ allowed: ["span"], allowedIgnoreCase: true }],
 			errors: [
@@ -738,6 +722,24 @@ ruleTester.run("no-html", rule, {
 					endColumn: 7,
 					data: {
 						name: "input",
+					},
+				},
+			],
+		},
+
+		// JSX fragment delimiters are not HTML tags.
+		{
+			code: "<div><><br /></></div>",
+			options: [{ allowed: ["div"] }],
+			errors: [
+				{
+					messageId: "disallowedElement",
+					line: 1,
+					column: 8,
+					endLine: 1,
+					endColumn: 14,
+					data: {
+						name: "br",
 					},
 				},
 			],
