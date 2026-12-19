@@ -81,10 +81,8 @@ export default defineConfig([
 			},
 		},
 		rules: {
-			"lines-around-comment": "off",
 			"n/no-missing-import": "off",
 			"no-var": "off",
-			"padding-line-between-statements": "off",
 			"no-console": "off",
 			"no-alert": "off",
 			"@eslint-community/eslint-comments/require-description": "off",
