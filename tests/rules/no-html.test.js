@@ -91,6 +91,23 @@ ruleTester.run("no-html", rule, {
 			code: "<CUSTOM-ELEMENT>Hello world!</CUSTOM-ELEMENT>",
 			options: [{ allowed: ["custom-element"], allowedIgnoreCase: true }],
 		},
+
+		// JSX fragment delimiters are not HTML tags.
+		"<>",
+		"</>",
+		"<></>",
+		{
+			code: "<div><></></div>",
+			options: [{ allowed: ["div"] }],
+		},
+		{
+			code: "<div><></><></></div>",
+			options: [{ allowed: ["div"] }],
+		},
+		{
+			code: "<div><><></></></div>",
+			options: [{ allowed: ["div"] }],
+		},
 	],
 	invalid: [
 		{
@@ -705,6 +722,24 @@ ruleTester.run("no-html", rule, {
 					endColumn: 7,
 					data: {
 						name: "input",
+					},
+				},
+			],
+		},
+
+		// JSX fragment delimiters are not HTML tags.
+		{
+			code: "<div><><br /></></div>",
+			options: [{ allowed: ["div"] }],
+			errors: [
+				{
+					messageId: "disallowedElement",
+					line: 1,
+					column: 8,
+					endLine: 1,
+					endColumn: 14,
+					data: {
+						name: "br",
 					},
 				},
 			],
