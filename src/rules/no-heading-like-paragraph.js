@@ -182,6 +182,7 @@ export default /** @satisfies {NoHeadingLikeParagraphRuleDefinition} */ ({
 		languages: ["markdown/commonmark", "markdown/gfm"],
 
 		docs: {
+			recommended: false,
 			description: "Disallow paragraphs that look like ATX headings",
 			dialects: ["CommonMark", "GFM"],
 			url: "https://github.com/eslint/markdown/blob/main/docs/rules/no-heading-like-paragraph.md",
