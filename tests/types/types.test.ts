@@ -1,6 +1,7 @@
 import markdown, { MarkdownLanguage } from "@eslint/markdown";
 import type {
 	MarkdownLanguageOptions,
+	MarkdownParser,
 	MarkdownRuleDefinition,
 	MarkdownRuleVisitor,
 	MarkdownSourceCode,
@@ -238,6 +239,18 @@ const invalidLanguageOptions1: MarkdownLanguageOptions = {
 const invalidLanguageOptions2: MarkdownLanguageOptions = {
 	// @ts-expect-error Invalid value for `math`
 	math: "invalid",
+};
+
+// Check that parser options preserve named language option types.
+declare const parserOptions: Parameters<MarkdownParser["parse"]>[1];
+parserOptions.frontmatter satisfies MarkdownLanguageOptions["frontmatter"];
+parserOptions.math satisfies MarkdownLanguageOptions["math"];
+
+// Parser-specific options can use the same names as language options.
+const customParserOptions: typeof parserOptions = {
+	mode: "commonmark",
+	parser: "nested-parser",
+	parserOptions: ["custom-option"],
 };
 
 (): MarkdownRuleDefinition => ({
