@@ -104,6 +104,12 @@ export default /** @satisfies {NoBareUrlsRuleDefinition} */ ({
 		const openTags = [];
 
 		/**
+		 * Counts of currently open HTML tags by name so unmatched closing tags exit in O(1).
+		 * @type {Map<string, number>}
+		 */
+		const openTagCounts = new Map();
+
+		/**
 		 * Flushes any links inside unclosed HTML tags into `linkNodes` and clears the stack.
 		 * @returns {void}
 		 */
@@ -112,6 +118,7 @@ export default /** @satisfies {NoBareUrlsRuleDefinition} */ ({
 				linkNodes.push(...tag.linkNodes);
 			}
 			openTags.length = 0;
+			openTagCounts.clear();
 		}
 
 		return {
@@ -126,12 +133,23 @@ export default /** @satisfies {NoBareUrlsRuleDefinition} */ ({
 
 				if (!tagInfo.isClosing) {
 					openTags.push({ name: tagInfo.name, linkNodes: [] });
+					openTagCounts.set(
+						tagInfo.name,
+						(openTagCounts.get(tagInfo.name) ?? 0) + 1,
+					);
 					return;
 				}
 
-				for (let i = openTags.length - 1; i >= 0; i--) {
-					if (openTags[i].name === tagInfo.name) {
-						openTags.length = i;
+				if (!openTagCounts.get(tagInfo.name)) {
+					return;
+				}
+
+				while (openTags.length > 0) {
+					const { name } = openTags.pop();
+
+					openTagCounts.set(name, openTagCounts.get(name) - 1);
+
+					if (name === tagInfo.name) {
 						break;
 					}
 				}
