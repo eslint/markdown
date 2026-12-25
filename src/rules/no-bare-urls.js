@@ -7,19 +7,17 @@
  * Here's a note on how the approach (algorithm) works:
  *
  * - When entering an `Html` node that is a child of a `Heading`, `Paragraph` or `TableCell`,
- *   we check whether it is an opening or closing tag.
- *   If we encounter an opening tag, we store the tag name and set `lastTagName`.
- *   (`lastTagName` serves as a state to represent whether we're between opening and closing HTML tags.)
- *   If we encounter a closing tag, we reset the stored tag name and `tempLinkNodes`.
+ *   we check whether it is an opening, closing, or self-closing tag.
+ *   Opening tags are pushed onto `openTags`, each collecting any `Link` nodes seen while open.
+ *   Self-closing tags (such as `<br />`) are ignored because they do not wrap subsequent content.
+ *   When a closing tag matches an open tag on the stack, that tag (and any nested tags/links inside it)
+ *   is popped and discarded.
  *
  * - When entering a `Link` node that is a child of a `Heading`, `Paragraph` or `TableCell`,
- *   we check whether it is between opening and closing HTML tags.
- *   If it's between opening and closing HTML tags, we add it to `tempLinkNodes`.
- *   If it's not between opening and closing HTML tags, we add it to `linkNodes`.
+ *   we store it in the innermost open tag if `openTags` is non-empty, or directly in `linkNodes` otherwise.
  *
- * - When exiting a `Heading`, `Paragraph` or `TableCell`, we add all `tempLinkNodes` to `linkNodes`.
- *   If there are any remaining `tempLinkNodes`, it means they are not between opening and closing HTML tags. (ex. `<br> ... <br>`)
- *   If there are no remaining `tempLinkNodes`, it means they are between opening and closing HTML tags.
+ * - When exiting a `Heading`, `Paragraph` or `TableCell`, any links left in unclosed `openTags`
+ *   are flushed into `linkNodes` (ex. `<br> ... <br>`).
  *
  * - When exiting a `root` node, we report all `Link` nodes for bare URLs.
  */
@@ -40,28 +38,30 @@
 // Helpers
 //-----------------------------------------------------------------------------
 
-const htmlTagNamePattern = /^<(?<tagName>[^!>][^/\s>]*)/u;
+const htmlTagNamePattern =
+	/^<(?<closing>\/)?(?<tagName>[A-Za-z][A-Za-z0-9-]*)/u;
 const linkTextSpecialCharacterPattern = /[[\]\\*_~`$&|]/gu;
 const linkDestinationSpecialCharacterPattern = /[\\()&|]/gu;
 
 /**
- * Parses an HTML tag to extract its name and closing status
- * @param {string} tagText The HTML tag text to parse
- * @returns {{ name: string, isClosing: boolean } | null} Object containing tag name and closing status, or null if not a valid tag
+ * Parses an HTML tag to extract its name, closing status, and self-closing status.
+ * @param {string} tagText The HTML tag text to parse.
+ * @returns {{ name: string, isClosing: boolean, isSelfClosing: boolean } | null} Object containing tag metadata, or null if not a valid tag.
  */
 function parseHtmlTag(tagText) {
-	const match = tagText.match(htmlTagNamePattern);
-	if (match) {
-		const tagName = match.groups.tagName.toLowerCase();
-		const isClosing = tagName.startsWith("/");
+	const match = htmlTagNamePattern.exec(tagText);
 
-		return {
-			name: isClosing ? tagName.slice(1) : tagName,
-			isClosing,
-		};
+	if (!match) {
+		return null;
 	}
 
-	return null;
+	const isClosing = Boolean(match.groups.closing);
+
+	return {
+		name: match.groups.tagName.toLowerCase(),
+		isClosing,
+		isSelfClosing: !isClosing && tagText.endsWith("/>"),
+	};
 }
 
 //-----------------------------------------------------------------------------
@@ -98,21 +98,20 @@ export default /** @satisfies {NoBareUrlsRuleDefinition} */ ({
 		const linkNodes = [];
 
 		/**
-		 * This array is used to store `Link` nodes that are estimated to be between opening and closing HTML tags.
-		 * @type {Array<Link>}
+		 * Stack of currently open HTML tags and any `Link` nodes encountered inside each.
+		 * @type {Array<{ name: string, linkNodes: Array<Link> }>}
 		 */
-		const tempLinkNodes = [];
-
-		/** @type {string | null} */
-		let lastTagName = null;
+		const openTags = [];
 
 		/**
-		 * Resets `tempLinkNodes` and `lastTagName`
+		 * Flushes any links inside unclosed HTML tags into `linkNodes` and clears the stack.
 		 * @returns {void}
 		 */
-		function reset() {
-			tempLinkNodes.length = 0;
-			lastTagName = null;
+		function flushOpenTags() {
+			for (const tag of openTags) {
+				linkNodes.push(...tag.linkNodes);
+			}
+			openTags.length = 0;
 		}
 
 		return {
@@ -121,42 +120,35 @@ export default /** @satisfies {NoBareUrlsRuleDefinition} */ ({
 			) {
 				const tagInfo = parseHtmlTag(node.value);
 
-				if (!tagInfo) {
+				if (!tagInfo || tagInfo.isSelfClosing) {
 					return;
 				}
 
-				if (!tagInfo.isClosing && lastTagName === null) {
-					lastTagName = tagInfo.name;
+				if (!tagInfo.isClosing) {
+					openTags.push({ name: tagInfo.name, linkNodes: [] });
+					return;
 				}
 
-				if (tagInfo.isClosing && lastTagName === tagInfo.name) {
-					reset();
+				for (let i = openTags.length - 1; i >= 0; i--) {
+					if (openTags[i].name === tagInfo.name) {
+						openTags.length = i;
+						break;
+					}
 				}
 			},
 
 			":matches(heading, paragraph, tableCell) link"(
 				/** @type {Link} */ node,
 			) {
-				if (lastTagName !== null) {
-					tempLinkNodes.push(node);
+				if (openTags.length > 0) {
+					openTags.at(-1).linkNodes.push(node);
 				} else {
 					linkNodes.push(node);
 				}
 			},
 
-			"heading:exit"() {
-				linkNodes.push(...tempLinkNodes);
-				reset();
-			},
-
-			"paragraph:exit"() {
-				linkNodes.push(...tempLinkNodes);
-				reset();
-			},
-
-			"tableCell:exit"() {
-				linkNodes.push(...tempLinkNodes);
-				reset();
+			":matches(heading, paragraph, tableCell):exit"() {
+				flushOpenTags();
 			},
 
 			"root:exit"() {
