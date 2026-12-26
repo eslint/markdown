@@ -7,9 +7,8 @@
  * Here's a note on how the approach (algorithm) works:
  *
  * - When entering an `Html` node that is a child of a `Heading`, `Paragraph` or `TableCell`,
- *   we check whether it is an opening, closing, or self-closing tag.
+ *   we check whether it is an opening or closing tag.
  *   Opening tags are pushed onto `openTags`, each collecting any `Link` nodes seen while open.
- *   Self-closing tags (such as `<br />`) are ignored because they do not wrap subsequent content.
  *   When a closing tag matches an open tag on the stack, that tag (and any nested tags/links inside it)
  *   is popped and discarded.
  *
@@ -44,9 +43,9 @@ const linkTextSpecialCharacterPattern = /[[\]\\*_~`$&|]/gu;
 const linkDestinationSpecialCharacterPattern = /[\\()&|]/gu;
 
 /**
- * Parses an HTML tag to extract its name, closing status, and self-closing status.
+ * Parses an HTML tag to extract its name and closing status.
  * @param {string} tagText The HTML tag text to parse.
- * @returns {{ name: string, isClosing: boolean, isSelfClosing: boolean } | null} Object containing tag metadata, or null if not a valid tag.
+ * @returns {{ name: string, isClosing: boolean } | null} Object containing tag metadata, or null if not a valid tag.
  */
 function parseHtmlTag(tagText) {
 	const match = htmlTagNamePattern.exec(tagText);
@@ -55,12 +54,9 @@ function parseHtmlTag(tagText) {
 		return null;
 	}
 
-	const isClosing = Boolean(match.groups.closing);
-
 	return {
 		name: match.groups.tagName.toLowerCase(),
-		isClosing,
-		isSelfClosing: !isClosing && tagText.endsWith("/>"),
+		isClosing: Boolean(match.groups.closing),
 	};
 }
 
@@ -127,7 +123,7 @@ export default /** @satisfies {NoBareUrlsRuleDefinition} */ ({
 			) {
 				const tagInfo = parseHtmlTag(node.value);
 
-				if (!tagInfo || tagInfo.isSelfClosing) {
+				if (!tagInfo) {
 					return;
 				}
 
