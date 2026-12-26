@@ -64,16 +64,18 @@ Examples of **correct** code when configured as `"no-missing-atx-heading-space":
 ### Heading 3 ###
 ```
 
-## When Not To Use It
+## When Not to Use It
 
 You might want to turn this rule off if you're working with a Markdown variant that doesn't require spaces after hash characters in headings.
 
-## Prior Art
-
-- [MD018 - No space after hash on atx style heading](https://github.com/DavidAnson/markdownlint/blob/main/doc/md018.md)
-- [MD020 - No space inside hashes on closed atx style heading](https://github.com/DavidAnson/markdownlint/blob/main/doc/md020.md)
-
 ## Further Reading
 
-- [Markdown Syntax: Headings](https://daringfireball.net/projects/markdown/syntax#header)
-- [CommonMark Spec: ATX Headings](https://spec.commonmark.org/0.30/#atx-headings)
+* [Markdown Syntax: Headings](https://daringfireball.net/projects/markdown/syntax#header)
+* [CommonMark Spec: ATX Headings](https://spec.commonmark.org/0.30/#atx-headings)
+
+## Prior Art
+
+* [MD018 - No space after hash on atx style header](https://github.com/markdownlint/markdownlint/blob/main/docs/RULES.md#md018---no-space-after-hash-on-atx-style-header)
+* [MD020 - No space inside hashes on closed atx style header](https://github.com/markdownlint/markdownlint/blob/main/docs/RULES.md#md020---no-space-inside-hashes-on-closed-atx-style-header)
+* [MD018 - no-missing-space-atx](https://github.com/DavidAnson/markdownlint/blob/main/doc/md018.md#md018---no-space-after-hash-on-atx-style-heading)
+* [MD020 - no-missing-space-closed-atx](https://github.com/DavidAnson/markdownlint/blob/main/doc/md020.md#md020---no-space-inside-hashes-on-closed-atx-style-heading)

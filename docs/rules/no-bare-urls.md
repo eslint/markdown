@@ -67,5 +67,6 @@ If you're working in an environment where GFM autolink literals are fully suppor
 
 ## Prior Art
 
-* [remark-lint-no-literal-urls](https://github.com/remarkjs/remark-lint/tree/main/packages/remark-lint-no-literal-urls)
-* [MD034 - Bare URL used](https://github.com/DavidAnson/markdownlint/blob/main/doc/md034.md)
+* [MD034 - Bare URL used](https://github.com/markdownlint/markdownlint/blob/main/docs/RULES.md#md034---bare-url-used)
+* [MD034 - no-bare-urls](https://github.com/DavidAnson/markdownlint/blob/main/doc/md034.md#md034---bare-url-used)
+* [remark-lint-no-literal-urls](https://github.com/remarkjs/remark-lint/tree/main/packages/remark-lint-no-literal-urls#remark-lint-no-literal-urls)

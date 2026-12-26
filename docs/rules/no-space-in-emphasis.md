@@ -74,4 +74,5 @@ If you aren't concerned with proper emphasis rendering in your Markdown document
 
 ## Prior Art
 
-* [MD037 - Spaces inside emphasis markers](https://github.com/DavidAnson/markdownlint/blob/main/doc/md037.md)
+* [MD037 - Spaces inside emphasis markers](https://github.com/markdownlint/markdownlint/blob/main/docs/RULES.md#md037---spaces-inside-emphasis-markers)
+* [MD037 - no-space-in-emphasis](https://github.com/DavidAnson/markdownlint/blob/main/doc/md037.md#md037---spaces-inside-emphasis-markers)
