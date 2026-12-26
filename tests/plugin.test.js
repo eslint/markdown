@@ -2566,6 +2566,193 @@ describe("FlatESLint", () => {
 					assert.strictEqual(results[0].messages[1].endColumn, 30);
 				});
 
+				it("reports a directive that follows another comment in the same HTML node", async () => {
+					const code = [
+						"# Heading",
+						"",
+						"<!-- note --><!-- eslint-disable no-console -->",
+						"",
+						"```js",
+						"const answer = 42;",
+						"```",
+					].join("\n");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 1);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-console').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 3);
+					assert.strictEqual(results[0].messages[0].column, 14);
+					assert.strictEqual(results[0].messages[0].endLine, 3);
+					assert.strictEqual(results[0].messages[0].endColumn, 48);
+				});
+
+				it("reports a directive that follows a multiline comment in a blockquote", async () => {
+					const code = [
+						"> <!--",
+						"> note",
+						"> --><!-- eslint-disable no-console --> text",
+						">",
+						"> ```js",
+						"> const answer = 42;",
+						"> ```",
+					].join("\n");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 1);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-console').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 3);
+					assert.strictEqual(results[0].messages[0].column, 6);
+					assert.strictEqual(results[0].messages[0].endLine, 3);
+					assert.strictEqual(results[0].messages[0].endColumn, 40);
+				});
+
+				it("reports an indented multiline directive in a blockquote", async () => {
+					const code = [
+						">   <!-- eslint-disable",
+						">   no-console --> text",
+						">",
+						"> ```js",
+						"> const answer = 42;",
+						"> ```",
+					].join("\n");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 1);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-console').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 1);
+					assert.strictEqual(results[0].messages[0].column, 5);
+					assert.strictEqual(results[0].messages[0].endLine, 2);
+					assert.strictEqual(results[0].messages[0].endColumn, 19);
+				});
+
+				it("reports a multiline directive after a tab in a blockquote", async () => {
+					const code = [
+						">\t<!-- eslint-disable",
+						">\tno-console --> text",
+						">",
+						"> ```js",
+						"> const answer = 42;",
+						"> ```",
+					].join("\n");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 1);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-console').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 1);
+					assert.strictEqual(results[0].messages[0].column, 3);
+					assert.strictEqual(results[0].messages[0].endLine, 2);
+					assert.strictEqual(results[0].messages[0].endColumn, 17);
+				});
+
+				["\u2028", "\u2029"].forEach(separator => {
+					it(`reports code block errors on the correct line after a directive containing U+${separator.codePointAt(0).toString(16)}`, async () => {
+						const code = [
+							`<!-- eslint-disable no-alert -- a${separator}b --> note`,
+							"",
+							"```js",
+							"console.log(missingVariable);",
+							"```",
+						].join("\n");
+
+						const results = await unusedDisableESLint.lintText(
+							code,
+							{
+								filePath: "test.md",
+							},
+						);
+						const message = results[0].messages.find(
+							({ ruleId }) => ruleId === "no-undef",
+						);
+
+						assert.strictEqual(message.line, 4);
+						assert.strictEqual(message.column, 13);
+						assert.strictEqual(message.endLine, 4);
+						assert.strictEqual(message.endColumn, 28);
+					});
+				});
+
+				it("reports a directive on the correct line when lines end with carriage returns", async () => {
+					const code = [
+						"# Heading",
+						"",
+						"<!-- note --><!-- eslint-disable no-console -->",
+						"",
+						"```js",
+						"const answer = 42;",
+						"```",
+					].join("\r");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 1);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-console').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 3);
+					assert.strictEqual(results[0].messages[0].column, 14);
+					assert.strictEqual(results[0].messages[0].endLine, 3);
+					assert.strictEqual(results[0].messages[0].endColumn, 48);
+				});
+
+				it("reports a directive on the correct line when lines end with CRLF", async () => {
+					const code = [
+						"# Heading",
+						"",
+						"<!-- note --><!-- eslint-disable no-console -->",
+						"",
+						"```js",
+						"const answer = 42;",
+						"```",
+					].join("\r\n");
+
+					const results = await unusedDisableESLint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results.length, 1);
+					assert.strictEqual(results[0].messages.length, 1);
+					assert.strictEqual(
+						results[0].messages[0].message,
+						"Unused eslint-disable directive (no problems were reported from 'no-console').",
+					);
+					assert.strictEqual(results[0].messages[0].line, 3);
+					assert.strictEqual(results[0].messages[0].column, 14);
+					assert.strictEqual(results[0].messages[0].endLine, 3);
+					assert.strictEqual(results[0].messages[0].endColumn, 48);
+				});
+
 				it("reports only the directive comment when other HTML follows it", async () => {
 					const code = [
 						"<!-- eslint-disable no-console -- justification -->Important<!-- comment -->",
@@ -2958,6 +3145,139 @@ describe("FlatESLint", () => {
 					assert.strictEqual(results[0].messages[0].column, 15);
 					assert.strictEqual(results[0].messages[0].endLine, 6);
 					assert.strictEqual(results[0].messages[0].endColumn, 30);
+				});
+
+				it("removes an unused rule from a multiline HTML comment whose justification contains */", async () => {
+					const code = [
+						"<!-- eslint-disable",
+						"no-console, no-alert -- see src/**/*.js -->",
+						"",
+						"```js",
+						"console.log(42);",
+						"```",
+					].join("\n");
+
+					const expected = [
+						"<!-- eslint-disable",
+						"no-console -- see src/**/*.js -->",
+						"",
+						"```js",
+						"console.log(42);",
+						"```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("removes an unused rule from a multiline HTML comment in a blockquote whose justification contains */", async () => {
+					const code = [
+						"> <!-- eslint-disable",
+						"> no-console, no-alert -- see src/**/*.js -->",
+						">",
+						"> ```js",
+						"> console.log(42);",
+						"> ```",
+					].join("\n");
+
+					const expected = [
+						"> <!-- eslint-disable",
+						"> no-console -- see src/**/*.js -->",
+						">",
+						"> ```js",
+						"> console.log(42);",
+						"> ```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				it("removes unused rules listed after */ in an HTML comment", async () => {
+					const code = [
+						"> <!-- eslint-disable no-console, foo*/bar, no-alert,",
+						"> baz*/qux, no-undef -->",
+						">",
+						"> ```js",
+						"> console.log(42);",
+						"> ```",
+					].join("\n");
+
+					const expected = [
+						"> <!-- eslint-disable no-console, foo*/bar,",
+						"> baz*/qux -->",
+						">",
+						"> ```js",
+						"> console.log(42);",
+						"> ```",
+					].join("\n");
+
+					const results = await fixUnusedEslint.lintText(code, {
+						filePath: "test.md",
+					});
+
+					assert.strictEqual(results[0].output, expected);
+				});
+
+				["\n", "\r\n", "\r"].forEach(eol => {
+					it(`removes unused rules from a multiline HTML comment in a blockquote when lines end with ${JSON.stringify(eol)}`, async () => {
+						const code = [
+							"> <!-- eslint-disable no-console, no-alert,",
+							"> no-undef -->",
+							">",
+							"> ```js",
+							"> console.log(42);",
+							"> ```",
+						].join(eol);
+
+						const expected = [
+							"> <!-- eslint-disable no-console -->",
+							">",
+							"> ```js",
+							"> console.log(42);",
+							"> ```",
+						].join(eol);
+
+						const results = await fixUnusedEslint.lintText(code, {
+							filePath: "test.md",
+						});
+
+						assert.strictEqual(results[0].output, expected);
+					});
+
+					it(`removes an unused rule from an HTML comment that follows a multiline one when lines end with ${JSON.stringify(eol)}`, async () => {
+						const code = [
+							"> <!-- eslint-disable",
+							"> no-console -->",
+							"> <!-- eslint-disable no-alert -->",
+							">",
+							"> ```js",
+							"> console.log(42);",
+							"> ```",
+						].join(eol);
+
+						const expected = [
+							"> <!-- eslint-disable",
+							"> no-console -->",
+							">  ",
+							">",
+							"> ```js",
+							"> console.log(42);",
+							"> ```",
+						].join(eol);
+
+						const results = await fixUnusedEslint.lintText(code, {
+							filePath: "test.md",
+						});
+
+						assert.strictEqual(results[0].output, expected);
+					});
 				});
 
 				it("removes only the directive comment when other HTML follows it", async () => {
