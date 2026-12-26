@@ -58,6 +58,10 @@ const INLINE_NODE_TYPES = new Set([
 
 const unusedDirectiveMessagePattern =
 	/^Unused eslint-(?:disable|enable) directive/u;
+const configCommentRegex = /^(?:eslint\b|global\s)/u;
+const htmlLeadingWhitespaceRegex = /^\s*/u;
+const justificationSeparatorRegex = /\s-{2,}\s/u;
+const lineBreakRegex = /[\r\n]/u;
 
 /**
  * @type {Map<string, { text: string, blocks: ProcessedBlock[] }>}
@@ -95,11 +99,9 @@ function traverse(node, callbacks) {
  * @returns {ExtractedComment[]} Matching comments and where they sit in `html`.
  */
 function getComments(html) {
-	const regex = /^(?:eslint\b|global\s)/u;
-
 	/** @type {ExtractedComment[]} */
 	const comments = [];
-	let index = /^\s*/u.exec(html)[0].length;
+	let index = htmlLeadingWhitespaceRegex.exec(html)[0].length;
 
 	while (html.startsWith(HTML_COMMENT_START, index)) {
 		const end = html.indexOf(
@@ -114,12 +116,12 @@ function getComments(html) {
 		const text = html.slice(index + HTML_COMMENT_START.length, end);
 		const endIndex = end + HTML_COMMENT_END.length;
 
-		if (regex.test(text.trim())) {
+		if (configCommentRegex.test(text.trim())) {
 			comments.push({ text, startIndex: index, endIndex });
 		}
 
 		index = endIndex;
-		index += /^\s*/u.exec(html.slice(index))[0].length;
+		index += htmlLeadingWhitespaceRegex.exec(html.slice(index))[0].length;
 	}
 
 	return comments;
@@ -139,7 +141,7 @@ function toJsComment(comment) {
 		return `/*${comment}*/`;
 	}
 
-	const separator = /\s-{2,}\s/u.exec(comment);
+	const separator = justificationSeparatorRegex.exec(comment);
 	const directiveEnd =
 		separator && !comment.slice(0, separator.index).includes("*/")
 			? separator.index
@@ -210,7 +212,7 @@ function getCommentPosition(text, node, comment) {
 	 * on the node's first line. Find it in the source because the parser may
 	 * expand a tab before it into spaces that exist only in the node's value.
 	 */
-	if (/[\r\n]/u.test(comment.text)) {
+	if (lineBreakRegex.test(comment.text)) {
 		const offset = text.indexOf(HTML_COMMENT_START, start.offset);
 
 		position.start = {
@@ -573,7 +575,8 @@ function preprocess(sourceText, filename) {
 		 * @returns {void}
 		 */
 		"*"(node) {
-			if (INLINE_NODE_TYPES.has(node.type)) {
+			// With nothing pending, there is nothing to keep or clear.
+			if (htmlComments.length === 0 || INLINE_NODE_TYPES.has(node.type)) {
 				return;
 			}
 
