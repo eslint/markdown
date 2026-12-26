@@ -141,6 +141,8 @@ export default /** @satisfies {NoEmphasisAsHeadingsRuleDefinition} */ ({
 					.join("")
 					.replace(leadingOrTrailingWhitespacePattern, "");
 
+				// Report only when the whole paragraph is in emphasis or strong.
+				// Ignore surrounding HTML comments, spaces, tabs, and line breaks.
 				if (nodeText === paragraphText) {
 					context.report({
 						node,
