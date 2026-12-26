@@ -18,7 +18,8 @@ import { fromMarkdown } from "mdast-util-from-markdown";
  * @import { Node, Parent, Code, Html } from "mdast";
  * @import { Position } from "unist";
  * @import { Block, RangeMap } from "./types.js";
- * @typedef { Block['comments'][number] } Comment
+ * @typedef { Block['comments'][number] & { value: string } } Comment
+ * @typedef { Omit<Block, "comments"> & { comments: Comment[] } } ProcessedBlock
  * @typedef { Pick<RangeMap, "js" | "md"> } OffsetMapping
  * @typedef {{ comment: Comment, jsOffset: number, rangeMap: OffsetMapping[] }} CommentMapping
  * @typedef {{ text: string, startIndex: number, endIndex: number }} ExtractedComment
@@ -59,7 +60,7 @@ const unusedDirectiveMessagePattern =
 	/^Unused eslint-(?:disable|enable) directive/u;
 
 /**
- * @type {Map<string, { text: string, blocks: Block[] }>}
+ * @type {Map<string, { text: string, blocks: ProcessedBlock[] }>}
  */
 const blocksCache = new Map();
 
@@ -524,7 +525,7 @@ const codeBlockFileNameRegex = /filename=(?<quote>["'])(?<filename>.*?)\1/u;
 
 /**
  * Parses the file name from a block meta, if available.
- * @param {Block} block A code block.
+ * @param {ProcessedBlock} block A code block.
  * @returns {string | null | undefined} The filename, if parsed from block meta.
  */
 function fileNameFromMeta(block) {
@@ -550,7 +551,7 @@ function preprocess(sourceText, filename) {
 	const text = sourceText.startsWith(BOM) ? sourceText.slice(1) : sourceText;
 	const ast = fromMarkdown(text);
 
-	/** @type {Block[]} */
+	/** @type {ProcessedBlock[]} */
 	const blocks = [];
 
 	blocksCache.set(filename, { text, blocks });
@@ -561,7 +562,7 @@ function preprocess(sourceText, filename) {
 	 * block immediately follows such a sequence, insert the comments at the
 	 * top of the code block. Any non-ESLint comment or other node type breaks
 	 * and empties the sequence.
-	 * @type {Array<Omit<Comment, "value">>}
+	 * @type {Block["comments"]}
 	 */
 	let htmlComments = [];
 
@@ -659,7 +660,7 @@ function preprocess(sourceText, filename) {
 
 /**
  * Adjusts a fix in a code block.
- * @param {Block} block A code block.
+ * @param {ProcessedBlock} block A code block.
  * @param {RuleTextEdit} fix A fix to adjust.
  * @returns {RuleTextEdit} The fix with adjusted ranges.
  */
@@ -674,7 +675,7 @@ function adjustFix(block, fix) {
 
 /**
  * Creates a map function that adjusts messages in a code block.
- * @param {Block} block A code block.
+ * @param {ProcessedBlock} block A code block.
  * @param {string} text The text of the file.
  * @returns {(message: LintMessage) => LintMessage | null} A function that adjusts messages in a code block.
  */

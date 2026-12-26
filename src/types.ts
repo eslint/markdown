@@ -67,7 +67,7 @@ export interface RangeMap {
 
 export interface BlockBase {
 	baseIndentText: string;
-	comments: { text: string; value: string; position: Position }[];
+	comments: { text: string; position: Position }[];
 	rangeMap: RangeMap[];
 }
 
