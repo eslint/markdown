@@ -16,11 +16,18 @@ import dedent from "dedent";
 // Tests
 //------------------------------------------------------------------------------
 
-const ruleTester = new RuleTester({
+const gfmRuleTester = new RuleTester({
 	plugins: {
 		markdown,
 	},
 	language: "markdown/gfm",
+});
+
+const commonmarkRuleTester = new RuleTester({
+	plugins: {
+		markdown,
+	},
+	language: "markdown/commonmark",
 });
 
 //------------------------------------------------------------------------------
@@ -273,15 +280,14 @@ const validHeadings = [
 	#bar">link</a>.`,
 	dedent`Use *foo
 	#bar* or **foo
-	#baz** or ~~foo
-	#qux~~.`,
+	#baz**.`,
 	{
 		code: dedent`Math $a +
 		#b$ here.`,
 		languageOptions: { math: true },
 	},
 	{
-		code: "# Heading https://example.com/#",
+		code: "# Heading <https://example.com/#>",
 		options: [{ checkClosedHeadings: true }],
 	},
 	"See [https://example.com/#]",
@@ -1310,7 +1316,57 @@ const invalidTests = [
 	},
 ];
 
-ruleTester.run("no-missing-atx-heading-space", rule, {
-	valid: validHeadings,
-	invalid: invalidTests,
+describe("markdown/gfm", () => {
+	gfmRuleTester.run("no-missing-atx-heading-space", rule, {
+		valid: [
+			...validHeadings,
+			dedent`Use ~~foo
+			#qux~~.`,
+			{
+				code: "# Heading https://example.com/#",
+				options: [{ checkClosedHeadings: true }],
+			},
+		],
+		invalid: invalidTests,
+	});
+});
+
+describe("markdown/commonmark", () => {
+	commonmarkRuleTester.run("no-missing-atx-heading-space", rule, {
+		valid: validHeadings,
+		invalid: [
+			...invalidTests,
+			{
+				code: dedent`Use ~~foo
+				#qux~~.`,
+				output: dedent`Use ~~foo
+				# qux~~.`,
+				errors: [
+					{
+						messageId: "missingSpace",
+						data: { position: "after" },
+						line: 2,
+						column: 1,
+						endLine: 2,
+						endColumn: 3,
+					},
+				],
+			},
+			{
+				code: "# Heading https://example.com/#",
+				output: "# Heading https://example.com/ #",
+				options: [{ checkClosedHeadings: true }],
+				errors: [
+					{
+						messageId: "missingSpace",
+						data: { position: "before" },
+						line: 1,
+						column: 30,
+						endLine: 1,
+						endColumn: 32,
+					},
+				],
+			},
+		],
+	});
 });
