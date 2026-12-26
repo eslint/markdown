@@ -16,7 +16,7 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 /**
  * @import { LintMessage, RuleTextEdit, SourceRange } from "@eslint/core";
  * @import { Node, Parent, Code, Html } from "mdast";
- * @import { Point, Position } from "unist";
+ * @import { Position } from "unist";
  * @import { Block, RangeMap } from "./types.js";
  * @typedef { Block['comments'][number] } Comment
  * @typedef { Pick<RangeMap, "js" | "md"> } OffsetMapping
@@ -40,6 +40,20 @@ const HTML_COMMENT_START = "<!--";
 const HTML_COMMENT_END = "-->";
 const JS_COMMENT_START = "/*";
 const JS_COMMENT_END = "*/";
+
+// Inline nodes never separate a configuration comment from a code block. The
+// block that contains them decides whether pending comments are kept.
+const INLINE_NODE_TYPES = new Set([
+	"break",
+	"emphasis",
+	"image",
+	"imageReference",
+	"inlineCode",
+	"link",
+	"linkReference",
+	"strong",
+	"text",
+]);
 
 const unusedDirectiveMessagePattern =
 	/^Unused eslint-(?:disable|enable) directive/u;
@@ -158,92 +172,54 @@ function containsConfigComment(node) {
 }
 
 /**
- * Maps an index in an HTML node's text to an offset in the Markdown source.
- * Container prefixes, such as blockquote markers, are in the source but not in
- * the node text, so unmatched source characters are skipped.
- * @param {string} text The Markdown source.
- * @param {Html} node An HTML AST node.
- * @param {number} index An index in `node.value`.
- * @returns {number} The corresponding offset in `text`.
- */
-function mapValueIndexToSourceOffset(text, node, index) {
-	let valuePos = 0;
-	let sourcePos = node.position.start.offset;
-	const sourceEnd = node.position.end.offset;
-	const { value } = node;
-
-	while (valuePos < index && sourcePos < sourceEnd) {
-		if (text[sourcePos] === value[valuePos]) {
-			valuePos++;
-			sourcePos++;
-		} else {
-			sourcePos++;
-		}
-	}
-
-	return sourcePos;
-}
-
-/**
- * Converts an offset in the Markdown source to a point.
- * @param {string} text The Markdown source.
- * @param {number} offset An offset in `text`.
- * @returns {Point} The point at `offset`.
- */
-function offsetToPoint(text, offset) {
-	let line = 1;
-	let column = 1;
-
-	for (let i = 0; i < offset; i++) {
-		if (text[i] === "\n") {
-			line++;
-			column = 1;
-		} else {
-			column++;
-		}
-	}
-
-	return { line, column, offset };
-}
-
-/**
  * Gets the position of an `eslint-*` or `global` comment in an HTML node.
- * The node may contain other HTML after the comment, such as
- * `<!-- eslint-disable no-console -->text<!-- another comment -->`, in which
- * case the comment ends before the node does. A comment at the start of the
- * node keeps the node's start and measures its end from the node's end, so
- * container prefixes stay accurate. A later comment is located by aligning the
- * node text with the source.
+ * The node may contain other HTML around the comment, such as
+ * `<!-- eslint-disable no-console -->text<!-- another comment -->`.
+ *
+ * An HTML node that starts with a comment ends on the line where the first
+ * comment closes. The end of every extracted comment is therefore on the node's
+ * last line, as is the start of every comment after the first. Measuring those
+ * from the node's end keeps container prefixes, such as blockquote markers, from
+ * affecting the result.
  * @param {string} text The Markdown source.
  * @param {Html} node An HTML AST node.
  * @param {ExtractedComment} comment The extracted comment.
  * @returns {Position} The position of the HTML comment in the Markdown source.
  */
 function getCommentPosition(text, node, comment) {
-	if (comment.startIndex === 0) {
-		const { start, end } = node.position;
-		const trailingLength = node.value.length - comment.endIndex;
+	const { value } = node;
+	const { start, end } = node.position;
+	const startDistance = value.length - comment.startIndex;
+	const endDistance = value.length - comment.endIndex;
+	const position = {
+		start: {
+			line: end.line,
+			column: end.column - startDistance,
+			offset: end.offset - startDistance,
+		},
+		end: {
+			line: end.line,
+			column: end.column - endDistance,
+			offset: end.offset - endDistance,
+		},
+	};
 
-		return {
-			start,
-			end: {
-				line: end.line,
-				column: end.column - trailingLength,
-				offset: end.offset - trailingLength,
-			},
+	/*
+	 * Only the first comment can span lines, and only whitespace can precede it
+	 * on the node's first line. Find it in the source because the parser may
+	 * expand a tab before it into spaces that exist only in the node's value.
+	 */
+	if (/[\r\n]/u.test(comment.text)) {
+		const offset = text.indexOf(HTML_COMMENT_START, start.offset);
+
+		position.start = {
+			line: start.line,
+			column: start.column + offset - start.offset,
+			offset,
 		};
 	}
 
-	return {
-		start: offsetToPoint(
-			text,
-			mapValueIndexToSourceOffset(text, node, comment.startIndex),
-		),
-		end: offsetToPoint(
-			text,
-			mapValueIndexToSourceOffset(text, node, comment.endIndex),
-		),
-	};
+	return position;
 }
 
 // Before a code block, blockquote characters (`>`) are also considered
@@ -406,18 +382,22 @@ function getBlockRangeMap(text, node, comments) {
  * Markdown. The Markdown parser also strips container prefixes, such as
  * blockquote markers (`>`) and list item indentation, from every line after the
  * first, and each stripped prefix shifts the rest of the comment by its length.
+ * Each backslash inserted to escape a star-slash sequence is in the JS but not in
+ * the Markdown, so it shifts the rest of the comment back by one.
  * @param {string} text The text of the file.
  * @param {Comment} comment A configuration comment inserted into the linted JS.
  * @param {number} jsOffset The offset of the comment in the linted JS.
- * @returns {OffsetMapping[]} One entry per line of the comment, where `js` is
- *     the offset at which the line's text starts in the linted JS and `md` is
- *     the delta that maps offsets on that line to the Markdown.
+ * @returns {OffsetMapping[]} One entry per line of the comment and one per
+ *     inserted backslash, where `js` is the offset in the linted JS at which the
+ *     entry starts to apply and `md` is the delta that maps offsets from there to
+ *     the Markdown.
  */
 function getCommentRangeMap(text, comment, jsOffset) {
 	const { start, end } = comment.position;
 	const jsLines = comment.text
 		.slice(JS_COMMENT_START.length, -JS_COMMENT_END.length)
 		.split("\n");
+	const valueLines = comment.value.split("\n");
 	const mdLines = text
 		.slice(
 			start.offset + HTML_COMMENT_START.length,
@@ -428,13 +408,32 @@ function getCommentRangeMap(text, comment, jsOffset) {
 	let jsLineStart = jsOffset + JS_COMMENT_START.length;
 	let mdDelta = start.offset + HTML_COMMENT_START.length - jsLineStart;
 
-	const rangeMap = [{ js: jsLineStart, md: mdDelta }];
+	/** @type {OffsetMapping[]} */
+	const rangeMap = [];
 
-	for (let i = 1; i < jsLines.length; i++) {
-		jsLineStart += jsLines[i - 1].length + 1;
-		mdDelta += mdLines[i].length - jsLines[i].length;
+	for (let i = 0; i < jsLines.length; i++) {
+		const jsLine = jsLines[i];
+		const valueLine = valueLines[i];
 
+		// Skip the container prefix, which only the Markdown line has.
+		mdDelta += mdLines[i].length - valueLine.length;
 		rangeMap.push({ js: jsLineStart, md: mdDelta });
+
+		// The JS line differs from the original only by inserted backslashes.
+		for (
+			let jsIndex = 0, valueIndex = 0;
+			jsIndex < jsLine.length;
+			jsIndex++
+		) {
+			if (jsLine[jsIndex] === valueLine[valueIndex]) {
+				valueIndex++;
+			} else {
+				mdDelta--;
+				rangeMap.push({ js: jsLineStart + jsIndex + 1, md: mdDelta });
+			}
+		}
+
+		jsLineStart += jsLine.length + 1;
 	}
 
 	return rangeMap;
@@ -562,7 +561,7 @@ function preprocess(sourceText, filename) {
 	 * block immediately follows such a sequence, insert the comments at the
 	 * top of the code block. Any non-ESLint comment or other node type breaks
 	 * and empties the sequence.
-	 * @type {Comment[]}
+	 * @type {Array<Omit<Comment, "value">>}
 	 */
 	let htmlComments = [];
 
@@ -573,7 +572,7 @@ function preprocess(sourceText, filename) {
 		 * @returns {void}
 		 */
 		"*"(node) {
-			if (node.type === "text") {
+			if (INLINE_NODE_TYPES.has(node.type)) {
 				return;
 			}
 
@@ -602,6 +601,7 @@ function preprocess(sourceText, filename) {
 
 					comments.push({
 						text: toJsComment(comment.text),
+						value: comment.text,
 						position: comment.position,
 					});
 				}

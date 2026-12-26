@@ -839,6 +839,86 @@ describe("processor", () => {
 					);
 				});
 
+				it("should escape */ in a configuration comment without a justification", () => {
+					const code =
+						prefix +
+						[
+							"<!-- eslint-disable no-console, foo*/bar -->",
+							"",
+							"```js",
+							'console.log("hi");',
+							"```",
+						].join("\n");
+					const blocks = processor.preprocess(code);
+
+					assert.strictEqual(blocks.length, 1);
+					assert.strictEqual(
+						blocks[0].text,
+						[
+							"/* eslint-disable no-console, foo*\\/bar */",
+							'console.log("hi");',
+							"",
+						].join("\n"),
+					);
+				});
+
+				[
+					"*note*",
+					"**note**",
+					"`note`",
+					"[note](https://example.com)",
+					"[note][ref]",
+					"![note](image.png)",
+					"![note][ref]",
+					"\\\nnote",
+				].forEach(formatted => {
+					it(`should read configuration comments surrounded by ${JSON.stringify(formatted)}`, () => {
+						const code =
+							prefix +
+							[
+								"[ref]: https://example.com",
+								"",
+								`${formatted} <!-- eslint-disable no-console --> ${formatted}`,
+								"",
+								"```js",
+								'console.log("hi");',
+								"```",
+							].join("\n");
+						const blocks = processor.preprocess(code);
+
+						assert.strictEqual(blocks.length, 1);
+						assert.strictEqual(
+							blocks[0].text,
+							[
+								"/* eslint-disable no-console */",
+								'console.log("hi");',
+								"",
+							].join("\n"),
+						);
+					});
+				});
+
+				it("should ignore configuration comments separated by a formatted paragraph", () => {
+					const code =
+						prefix +
+						[
+							"<!-- eslint-disable no-console -->",
+							"",
+							"*hello*",
+							"",
+							"```js",
+							'console.log("hi");',
+							"```",
+						].join("\n");
+					const blocks = processor.preprocess(code);
+
+					assert.strictEqual(blocks.length, 1);
+					assert.strictEqual(
+						blocks[0].text,
+						['console.log("hi");', ""].join("\n"),
+					);
+				});
+
 				it("should ignore configuration comments separated by a paragraph", () => {
 					const code =
 						prefix +
