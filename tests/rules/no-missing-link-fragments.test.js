@@ -751,6 +751,15 @@ ruleTester.run("no-missing-link-fragments", rule, {
 		`,
 
 		dedent`
+		<!--><div id="real-id"></div><!---->
+		[Link](#real-id)
+		`,
+		dedent`
+		<!---><div id="real-id"></div><!---->
+		[Link](#real-id)
+		`,
+
+		dedent`
 		# Heading with _italic_
 		[Link](#heading-with-italic)
 

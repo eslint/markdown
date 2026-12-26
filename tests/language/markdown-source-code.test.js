@@ -391,6 +391,34 @@ describe("MarkdownSourceCode", () => {
 
 			/* eslint-enable no-restricted-properties -- Needed to avoid extra asserts. */
 		});
+
+		it("should extract a config comment immediately after `<!-->`", () => {
+			const text = "<!--><!-- eslint-disable no-console -->";
+			const markdownSourceCode = new MarkdownSourceCode({
+				text,
+				ast: fromMarkdown(text),
+			});
+			const nodes = markdownSourceCode.getInlineConfigNodes();
+
+			assert.strictEqual(nodes.length, 1);
+			assert.strictEqual(nodes[0].value, "eslint-disable no-console");
+			assert.strictEqual(nodes[0].position.start.offset, 5);
+			assert.strictEqual(nodes[0].position.end.offset, text.length);
+		});
+
+		it("should extract a config comment immediately after `<!--->`", () => {
+			const text = "<!---><!-- eslint-disable no-console -->";
+			const markdownSourceCode = new MarkdownSourceCode({
+				text,
+				ast: fromMarkdown(text),
+			});
+			const nodes = markdownSourceCode.getInlineConfigNodes();
+
+			assert.strictEqual(nodes.length, 1);
+			assert.strictEqual(nodes[0].value, "eslint-disable no-console");
+			assert.strictEqual(nodes[0].position.start.offset, 6);
+			assert.strictEqual(nodes[0].position.end.offset, text.length);
+		});
 	});
 
 	describe("getDisableDirectives()", () => {

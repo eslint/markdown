@@ -28,8 +28,9 @@ export const illegalShorthandTailPattern = /\]\[\s+\]$/u;
 
 /**
  * Regular expression to match HTML comments, including multiline comments.
+ * @see https://spec.commonmark.org/0.31.2/#html-comment
  */
-export const htmlCommentPattern = /<!--[\s\S]*?-->/gu;
+export const htmlCommentPattern = /<!--(?:-?>|(.*?)-->)/gsu;
 
 //-----------------------------------------------------------------------------
 // Helpers
