@@ -303,6 +303,16 @@ ruleTester.run("no-emphasis-as-headings", rule, {
 			],
 		},
 		{
+			// Although `"𐄀".length` is 2, it passes `maxLength: 1`
+			// because Ajv counts the surrogate pair as one Unicode code point.
+			code: "*foo𐄀*",
+			options: [
+				{
+					punctuation: ["𐄀"],
+				},
+			],
+		},
+		{
 			code: "*foo👍*",
 			options: [
 				{
