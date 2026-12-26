@@ -413,6 +413,48 @@ Mercury[^mercury]
 		},
 
 		{
+			code: "- [mercury]: https://example.com/mercury/",
+			output: null,
+			errors: [
+				{
+					messageId: "unusedDefinition",
+					data: { identifier: "mercury", label: "mercury" },
+					line: 1,
+					column: 3,
+					endLine: 1,
+					endColumn: 42,
+					suggestions: [
+						{
+							messageId: "removeUnusedDefinition",
+							output: "- ",
+						},
+					],
+				},
+			],
+		},
+
+		{
+			code: "> [mercury]: https://example.com/mercury/",
+			output: null,
+			errors: [
+				{
+					messageId: "unusedDefinition",
+					data: { identifier: "mercury", label: "mercury" },
+					line: 1,
+					column: 3,
+					endLine: 1,
+					endColumn: 42,
+					suggestions: [
+						{
+							messageId: "removeUnusedDefinition",
+							output: "> ",
+						},
+					],
+				},
+			],
+		},
+
+		{
 			code: `
 [^mercury]: Hello, Mercury!
 `,
@@ -584,6 +626,48 @@ Mercury[^mercury]
 							output: `
 
 `,
+						},
+					],
+				},
+			],
+		},
+
+		{
+			code: "- [^mercury]: Hello, Mercury!",
+			output: null,
+			errors: [
+				{
+					messageId: "unusedFootnoteDefinition",
+					data: { identifier: "mercury", label: "mercury" },
+					line: 1,
+					column: 3,
+					endLine: 1,
+					endColumn: 30,
+					suggestions: [
+						{
+							messageId: "removeUnusedFootnoteDefinition",
+							output: "- ",
+						},
+					],
+				},
+			],
+		},
+
+		{
+			code: "> [^mercury]: Hello, Mercury!",
+			output: null,
+			errors: [
+				{
+					messageId: "unusedFootnoteDefinition",
+					data: { identifier: "mercury", label: "mercury" },
+					line: 1,
+					column: 3,
+					endLine: 1,
+					endColumn: 30,
+					suggestions: [
+						{
+							messageId: "removeUnusedFootnoteDefinition",
+							output: "> ",
 						},
 					],
 				},
