@@ -61,7 +61,7 @@ const unusedDirectiveMessagePattern =
 const configCommentRegex = /^(?:eslint\b|global\s)/u;
 const htmlLeadingWhitespaceRegex = /^\s*/u;
 const justificationSeparatorRegex = /\s-{2,}\s/u;
-const lineBreakRegex = /[\r\n]/u;
+const lineBreakRegex = /\r\n|[\r\n]/u;
 
 /**
  * @type {Map<string, { text: string, blocks: ProcessedBlock[] }>}
@@ -399,14 +399,14 @@ function getCommentRangeMap(text, comment, jsOffset) {
 	const { start, end } = comment.position;
 	const jsLines = comment.text
 		.slice(JS_COMMENT_START.length, -JS_COMMENT_END.length)
-		.split("\n");
-	const valueLines = comment.value.split("\n");
+		.split(lineBreakRegex);
+	const valueLines = comment.value.split(lineBreakRegex);
 	const mdLines = text
 		.slice(
 			start.offset + HTML_COMMENT_START.length,
 			end.offset - HTML_COMMENT_END.length,
 		)
-		.split("\n");
+		.split(lineBreakRegex);
 
 	let jsLineStart = jsOffset + JS_COMMENT_START.length;
 	let mdDelta = start.offset + HTML_COMMENT_START.length - jsLineStart;
@@ -436,7 +436,10 @@ function getCommentRangeMap(text, comment, jsOffset) {
 			}
 		}
 
-		jsLineStart += jsLine.length + 1;
+		jsLineStart += jsLine.length;
+		jsLineStart += comment.text.startsWith("\r\n", jsLineStart - jsOffset)
+			? 2
+			: 1;
 	}
 
 	return rangeMap;
@@ -689,7 +692,7 @@ function adjustBlock(block, text) {
 	let jsOffset = 0;
 
 	for (const comment of block.comments) {
-		const commentLines = comment.text.split("\n").length;
+		const commentLines = comment.text.split(lineBreakRegex).length;
 		const mapping = {
 			comment,
 			jsOffset,

@@ -3198,6 +3198,61 @@ describe("FlatESLint", () => {
 					assert.strictEqual(results[0].output, expected);
 				});
 
+				["\n", "\r\n", "\r"].forEach(eol => {
+					it(`removes unused rules from a multiline HTML comment in a blockquote when lines end with ${JSON.stringify(eol)}`, async () => {
+						const code = [
+							"> <!-- eslint-disable no-console, no-alert,",
+							"> no-undef -->",
+							">",
+							"> ```js",
+							"> console.log(42);",
+							"> ```",
+						].join(eol);
+
+						const expected = [
+							"> <!-- eslint-disable no-console -->",
+							">",
+							"> ```js",
+							"> console.log(42);",
+							"> ```",
+						].join(eol);
+
+						const results = await fixUnusedEslint.lintText(code, {
+							filePath: "test.md",
+						});
+
+						assert.strictEqual(results[0].output, expected);
+					});
+
+					it(`removes an unused rule from an HTML comment that follows a multiline one when lines end with ${JSON.stringify(eol)}`, async () => {
+						const code = [
+							"> <!-- eslint-disable",
+							"> no-console -->",
+							"> <!-- eslint-disable no-alert -->",
+							">",
+							"> ```js",
+							"> console.log(42);",
+							"> ```",
+						].join(eol);
+
+						const expected = [
+							"> <!-- eslint-disable",
+							"> no-console -->",
+							">  ",
+							">",
+							"> ```js",
+							"> console.log(42);",
+							"> ```",
+						].join(eol);
+
+						const results = await fixUnusedEslint.lintText(code, {
+							filePath: "test.md",
+						});
+
+						assert.strictEqual(results[0].output, expected);
+					});
+				});
+
 				it("removes only the directive comment when other HTML follows it", async () => {
 					const code = [
 						"<!-- eslint-disable no-console -- justification -->Important<!-- comment -->",
