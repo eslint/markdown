@@ -2672,6 +2672,33 @@ describe("FlatESLint", () => {
 					assert.strictEqual(results[0].messages[0].endColumn, 17);
 				});
 
+				["\u2028", "\u2029"].forEach(separator => {
+					it(`reports code block errors on the correct line after a directive containing U+${separator.codePointAt(0).toString(16)}`, async () => {
+						const code = [
+							`<!-- eslint-disable no-alert -- a${separator}b --> note`,
+							"",
+							"```js",
+							"console.log(missingVariable);",
+							"```",
+						].join("\n");
+
+						const results = await unusedDisableESLint.lintText(
+							code,
+							{
+								filePath: "test.md",
+							},
+						);
+						const message = results[0].messages.find(
+							({ ruleId }) => ruleId === "no-undef",
+						);
+
+						assert.strictEqual(message.line, 4);
+						assert.strictEqual(message.column, 13);
+						assert.strictEqual(message.endLine, 4);
+						assert.strictEqual(message.endColumn, 28);
+					});
+				});
+
 				it("reports a directive on the correct line when lines end with carriage returns", async () => {
 					const code = [
 						"# Heading",

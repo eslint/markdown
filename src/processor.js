@@ -62,6 +62,8 @@ const configCommentRegex = /^(?:eslint\b|global\s)/u;
 const htmlLeadingWhitespaceRegex = /^\s*/u;
 const justificationSeparatorRegex = /\s-{2,}\s/u;
 const lineBreakRegex = /\r\n|[\r\n]/u;
+// JavaScript has two line terminators that Markdown does not.
+const jsLineBreakRegex = /\r\n|[\r\n\u2028\u2029]/u;
 
 /**
  * @type {Map<string, { text: string, blocks: ProcessedBlock[] }>}
@@ -692,7 +694,7 @@ function adjustBlock(block, text) {
 	let jsOffset = 0;
 
 	for (const comment of block.comments) {
-		const commentLines = comment.text.split(lineBreakRegex).length;
+		const commentLines = comment.text.split(jsLineBreakRegex).length;
 		const mapping = {
 			comment,
 			jsOffset,
