@@ -71,6 +71,13 @@ ruleTester.run("no-bare-urls", rule, {
         Code https://example.com/code?type=fence code
         \`\`\``,
 		"       Code https://example.com/code?type=indent code",
+		"<span><span>hi</span> https://example.com</span>",
+		"<a href=/docs/>https://example.com</a>",
+		"<span/>https://example.com</span>",
+		"<span /> https://example.com</span>",
+		"<span><br> https://example.com</span>",
+		"<span>hi <span>https://example.com</span>",
+		"<span></other> https://example.com</span>",
 	],
 	invalid: [
 		{
@@ -637,6 +644,71 @@ ruleTester.run("no-bare-urls", rule, {
 					column: 29,
 					endLine: 1,
 					endColumn: 48,
+				},
+			],
+		},
+		{
+			code: "<span><span>hi</span> https://example.com",
+			output: "<span><span>hi</span> <https://example.com>",
+			errors: [
+				{
+					messageId: "bareUrl",
+					line: 1,
+					column: 23,
+					endLine: 1,
+					endColumn: 42,
+				},
+			],
+		},
+		{
+			code: "<span>https://example.com <span>hi</span>",
+			output: "<span><https://example.com> <span>hi</span>",
+			errors: [
+				{
+					messageId: "bareUrl",
+					line: 1,
+					column: 7,
+					endLine: 1,
+					endColumn: 26,
+				},
+			],
+		},
+		{
+			code: "<span>https://example.com </other>",
+			output: "<span><https://example.com> </other>",
+			errors: [
+				{
+					messageId: "bareUrl",
+					line: 1,
+					column: 7,
+					endLine: 1,
+					endColumn: 26,
+				},
+			],
+		},
+		{
+			code: "<br> https://example.com <code>https://other.com</code>",
+			output: "<br> <https://example.com> <code>https://other.com</code>",
+			errors: [
+				{
+					messageId: "bareUrl",
+					line: 1,
+					column: 6,
+					endLine: 1,
+					endColumn: 25,
+				},
+			],
+		},
+		{
+			code: "<span/> https://example.com",
+			output: "<span/> <https://example.com>",
+			errors: [
+				{
+					messageId: "bareUrl",
+					line: 1,
+					column: 9,
+					endLine: 1,
+					endColumn: 28,
 				},
 			],
 		},
