@@ -9,7 +9,7 @@
 
 import rule from "../../src/rules/no-emphasis-as-headings.js";
 import markdown from "../../src/index.js";
-import { RuleTester } from "eslint";
+import { Linter, RuleTester } from "eslint";
 
 //-----------------------------------------------------------------------------
 // Tests
@@ -1222,3 +1222,13 @@ ruleTester.run("no-emphasis-as-headings", rule, {
 		},
 	],
 });
+
+it("`no-emphasis-as-headings` should avoid quadratic time when stripping comments from a paragraph with many emphasis nodes", () => {
+	const linter = new Linter();
+	const input = "*item* <!-- comment --> ".repeat(4_000);
+	linter.verify(input, {
+		language: "markdown/commonmark",
+		plugins: { markdown },
+		rules: { "markdown/no-emphasis-as-headings": "error" },
+	});
+}).timeout(5_000);
