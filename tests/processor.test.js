@@ -1106,6 +1106,22 @@ describe("processor", () => {
 
 					assert.deepStrictEqual(result, []);
 				});
+
+				for (const eol of ["\r", "\n", "\r\n"]) {
+					it(`should map a fix after a blank line (${JSON.stringify(eol)})`, () => {
+						const md = [" ```js", "", " x = 1", " ```"].join(eol);
+						const [block] = processor.preprocess(prefix + md);
+						const jsIndex = block.text.indexOf("x");
+						const mdIndex = md.indexOf("x");
+
+						const fix = { range: [jsIndex, jsIndex], text: "let " };
+						const [result] = processor.postprocess([
+							[{ line: 2, column: 1, fix }],
+						]);
+
+						assert.strictEqual(result.fix.range[0], mdIndex);
+					});
+				}
 			});
 		});
 	});
