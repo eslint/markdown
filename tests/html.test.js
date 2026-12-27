@@ -90,6 +90,45 @@ describe("html", () => {
 			});
 		});
 
+		describe("onText()", () => {
+			it("should emit trailing text after the last tag in an HTML block", () => {
+				const input = "<div>Hello</div> World";
+				const texts = [];
+
+				scanHtml(input, {
+					onText(start, end) {
+						texts.push(input.slice(start, end));
+					},
+				});
+
+				assert.deepStrictEqual(texts, ["Hello", " World"]);
+			});
+
+			it("should treat HTML tags inside `<script>` as text", () => {
+				const script = '\n    const message = "<div>Hello</div>";\n';
+				const input = `<script>${script}</script>`;
+				const events = [];
+
+				scanHtml(input, {
+					onOpenTag(name) {
+						events.push(["open", name]);
+					},
+					onText(start, end) {
+						events.push(["text", input.slice(start, end)]);
+					},
+					onCloseTag(name) {
+						events.push(["close", name]);
+					},
+				});
+
+				assert.deepStrictEqual(events, [
+					["open", "script"],
+					["text", script],
+					["close", "script"],
+				]);
+			});
+		});
+
 		describe("reconstruct HTML", () => {
 			it("should reconstruct the original HTML from event ranges", () => {
 				const input =
