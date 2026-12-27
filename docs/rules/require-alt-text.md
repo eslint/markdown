@@ -50,10 +50,14 @@ Examples of **correct** code:
 <img src="decorative.png" aria-hidden="true">
 ```
 
+## Options
+
+This rule has no options.
+
 ## When Not to Use It
 
 If you aren't concerned with image accessibility or if your images are purely decorative and don't convey meaningful content, you can safely disable this rule.
 
 ## Prior Art
 
-* [MD045 - Images should have alternate text (alt text)](https://github.com/DavidAnson/markdownlint/blob/main/doc/md045.md)
+* [MD045 - no-alt-text](https://github.com/DavidAnson/markdownlint/blob/main/doc/md045.md#md045---images-should-have-alternate-text-alt-text)

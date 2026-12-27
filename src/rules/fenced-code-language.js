@@ -24,14 +24,15 @@ const fencedCodeCharacters = new Set(["`", "~"]);
 // Rule Definition
 //-----------------------------------------------------------------------------
 
-/** @type {FencedCodeLanguageRuleDefinition} */
-export default {
+export default /** @satisfies {FencedCodeLanguageRuleDefinition} */ ({
 	meta: {
 		type: "problem",
+		languages: ["markdown/commonmark", "markdown/gfm"],
 
 		docs: {
 			recommended: true,
 			description: "Require languages for fenced code blocks",
+			dialects: ["CommonMark", "GFM"],
 			url: "https://github.com/eslint/markdown/blob/main/docs/rules/fenced-code-language.md",
 		},
 
@@ -65,7 +66,7 @@ export default {
 	},
 
 	create(context) {
-		const required = new Set(context.options[0]?.required);
+		const required = new Set(context.options[0].required);
 		const { sourceCode } = context;
 
 		return {
@@ -80,8 +81,30 @@ export default {
 						return;
 					}
 
+					/** @type {number} */
+					let openingCodeFenceEndOffset;
+
+					for (
+						openingCodeFenceEndOffset = node.position.start.offset;
+						fencedCodeCharacters.has(
+							sourceCode.text[openingCodeFenceEndOffset],
+						);
+						openingCodeFenceEndOffset++
+					) {
+						// Find the end offset of the opening code fence.
+					}
+
 					context.report({
-						loc: node.position,
+						loc: {
+							start: node.position.start,
+							end: {
+								line: node.position.start.line,
+								column:
+									node.position.start.column +
+									openingCodeFenceEndOffset -
+									node.position.start.offset,
+							},
+						},
 						messageId: "missingLanguage",
 					});
 
@@ -89,8 +112,21 @@ export default {
 				}
 
 				if (required.size && !required.has(node.lang)) {
+					const langIndex = sourceCode
+						.getText(node)
+						.indexOf(node.lang);
+
 					context.report({
-						loc: node.position,
+						loc: {
+							start: node.position.start,
+							end: {
+								line: node.position.start.line,
+								column:
+									node.position.start.column +
+									langIndex +
+									node.lang.length,
+							},
+						},
 						messageId: "disallowedLanguage",
 						data: {
 							lang: node.lang,
@@ -100,4 +136,4 @@ export default {
 			},
 		};
 	},
-};
+});

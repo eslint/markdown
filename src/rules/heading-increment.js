@@ -24,14 +24,15 @@ import { frontmatterHasTitle } from "../util.js";
 // Rule Definition
 //-----------------------------------------------------------------------------
 
-/** @type {HeadingIncrementRuleDefinition} */
-export default {
+export default /** @satisfies {HeadingIncrementRuleDefinition} */ ({
 	meta: {
 		type: "problem",
+		languages: ["markdown/commonmark", "markdown/gfm"],
 
 		docs: {
 			recommended: true,
 			description: "Enforce heading levels increment by one",
+			dialects: ["CommonMark", "GFM"],
 			url: "https://github.com/eslint/markdown/blob/main/docs/rules/heading-increment.md",
 		},
 
@@ -91,8 +92,8 @@ export default {
 						loc: node.position,
 						messageId: "skippedHeading",
 						data: {
-							fromLevel: lastHeadingDepth.toString(),
-							toLevel: node.depth.toString(),
+							fromLevel: lastHeadingDepth,
+							toLevel: node.depth,
 						},
 					});
 				}
@@ -101,4 +102,4 @@ export default {
 			},
 		};
 	},
-};
+});

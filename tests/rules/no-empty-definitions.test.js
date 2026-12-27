@@ -74,6 +74,87 @@ ruleTester.run("no-empty-definitions", rule, {
 				},
 			],
 		},
+		{
+			code: "[FOO]: #",
+			options: [{ allowDefinitions: ["FOO"] }],
+		},
+		{
+			code: "[foo]: #",
+			options: [{ allowDefinitions: ["FOO"] }],
+		},
+		{
+			code: "[FOO]: #",
+			options: [{ allowDefinitions: ["foo"] }],
+		},
+		{
+			code: "[   foo   ]: #",
+			options: [{ allowDefinitions: ["foo"] }],
+		},
+		{
+			code: "[foo]: #",
+			options: [{ allowDefinitions: ["   foo   "] }],
+		},
+		{
+			code: "[foo bar]: #",
+			options: [{ allowDefinitions: ["foo\t\r\nbar"] }],
+		},
+		{
+			code: "[FOO]: <>",
+			options: [{ allowDefinitions: ["FOO"] }],
+		},
+		{
+			code: "[foo]: <>",
+			options: [{ allowDefinitions: ["FOO"] }],
+		},
+		{
+			code: "[FOO]: <>",
+			options: [{ allowDefinitions: ["foo"] }],
+		},
+		{
+			code: "[   foo   ]: <>",
+			options: [{ allowDefinitions: ["foo"] }],
+		},
+		{
+			code: "[foo]: <>",
+			options: [{ allowDefinitions: ["   foo   "] }],
+		},
+		{
+			code: "[foo bar]: <>",
+			options: [{ allowDefinitions: ["foo\t\r\nbar"] }],
+		},
+		{
+			code: "[^NOTE]:",
+			options: [{ allowFootnoteDefinitions: ["NOTE"] }],
+		},
+		{
+			code: "[^note]:",
+			options: [{ allowFootnoteDefinitions: ["NOTE"] }],
+		},
+		{
+			code: "[^NOTE]:",
+			options: [{ allowFootnoteDefinitions: ["note"] }],
+		},
+		{
+			code: "[^note]:",
+			options: [{ allowFootnoteDefinitions: ["   note   "] }],
+		},
+		// This test case is skipped when running on Bun
+		...(!process.versions.bun
+			? [
+					{
+						code: "[Grüsse]: #",
+						options: [{ allowDefinitions: ["GRÜẞE"] }],
+					},
+					{
+						code: "[Grüsse]: <>",
+						options: [{ allowDefinitions: ["GRÜẞE"] }],
+					},
+					{
+						code: "[^Grüsse]:",
+						options: [{ allowFootnoteDefinitions: ["GRÜẞE"] }],
+					},
+				]
+			: []),
 	],
 	invalid: [
 		{
@@ -81,6 +162,7 @@ ruleTester.run("no-empty-definitions", rule, {
 			errors: [
 				{
 					messageId: "emptyDefinition",
+					data: { identifier: "foo", label: "foo" },
 					line: 1,
 					column: 1,
 					endLine: 1,
@@ -89,10 +171,37 @@ ruleTester.run("no-empty-definitions", rule, {
 			],
 		},
 		{
+			code: "[Foo]: #",
+			errors: [
+				{
+					messageId: "emptyDefinition",
+					data: { identifier: "foo", label: "Foo" },
+					line: 1,
+					column: 1,
+					endLine: 1,
+					endColumn: 9,
+				},
+			],
+		},
+		{
+			code: "[  Foo  ]: #",
+			errors: [
+				{
+					messageId: "emptyDefinition",
+					data: { identifier: "foo", label: "Foo" },
+					line: 1,
+					column: 1,
+					endLine: 1,
+					endColumn: 13,
+				},
+			],
+		},
+		{
 			code: "[foo]: <>",
 			errors: [
 				{
 					messageId: "emptyDefinition",
+					data: { identifier: "foo", label: "foo" },
 					line: 1,
 					column: 1,
 					endLine: 1,
@@ -108,6 +217,7 @@ ruleTester.run("no-empty-definitions", rule, {
 			errors: [
 				{
 					messageId: "emptyDefinition",
+					data: { identifier: "foo", label: "foo" },
 					line: 1,
 					column: 1,
 					endLine: 1,
@@ -115,6 +225,7 @@ ruleTester.run("no-empty-definitions", rule, {
 				},
 				{
 					messageId: "emptyDefinition",
+					data: { identifier: "bar", label: "bar" },
 					line: 2,
 					column: 1,
 					endLine: 2,
@@ -127,6 +238,20 @@ ruleTester.run("no-empty-definitions", rule, {
 			errors: [
 				{
 					messageId: "emptyFootnoteDefinition",
+					data: { identifier: "note", label: "note" },
+					line: 1,
+					column: 1,
+					endLine: 1,
+					endColumn: 9,
+				},
+			],
+		},
+		{
+			code: "[^Note]:",
+			errors: [
+				{
+					messageId: "emptyFootnoteDefinition",
+					data: { identifier: "note", label: "Note" },
 					line: 1,
 					column: 1,
 					endLine: 1,
@@ -139,6 +264,7 @@ ruleTester.run("no-empty-definitions", rule, {
 			errors: [
 				{
 					messageId: "emptyFootnoteDefinition",
+					data: { identifier: "note", label: "note" },
 					line: 1,
 					column: 1,
 					endLine: 1,
@@ -151,6 +277,7 @@ ruleTester.run("no-empty-definitions", rule, {
 			errors: [
 				{
 					messageId: "emptyFootnoteDefinition",
+					data: { identifier: "note", label: "note" },
 					line: 1,
 					column: 1,
 					endLine: 1,
@@ -163,6 +290,7 @@ ruleTester.run("no-empty-definitions", rule, {
 			errors: [
 				{
 					messageId: "emptyFootnoteDefinition",
+					data: { identifier: "a", label: "a" },
 					line: 1,
 					column: 1,
 					endLine: 1,
@@ -170,6 +298,7 @@ ruleTester.run("no-empty-definitions", rule, {
 				},
 				{
 					messageId: "emptyFootnoteDefinition",
+					data: { identifier: "b", label: "b" },
 					line: 2,
 					column: 1,
 					endLine: 2,
@@ -182,6 +311,7 @@ ruleTester.run("no-empty-definitions", rule, {
 			errors: [
 				{
 					messageId: "emptyDefinition",
+					data: { identifier: "foo", label: "foo" },
 					line: 1,
 					column: 1,
 					endLine: 1,
@@ -189,6 +319,7 @@ ruleTester.run("no-empty-definitions", rule, {
 				},
 				{
 					messageId: "emptyFootnoteDefinition",
+					data: { identifier: "note", label: "note" },
 					line: 2,
 					column: 1,
 					endLine: 2,
@@ -202,6 +333,7 @@ ruleTester.run("no-empty-definitions", rule, {
 			errors: [
 				{
 					messageId: "emptyDefinition",
+					data: { identifier: "foo", label: "foo" },
 					line: 1,
 					column: 1,
 					endLine: 1,
@@ -214,6 +346,7 @@ ruleTester.run("no-empty-definitions", rule, {
 			errors: [
 				{
 					messageId: "emptyFootnoteDefinition",
+					data: { identifier: "foo", label: "foo" },
 					line: 1,
 					column: 1,
 					endLine: 1,
@@ -228,6 +361,7 @@ ruleTester.run("no-empty-definitions", rule, {
 			errors: [
 				{
 					messageId: "emptyFootnoteDefinition",
+					data: { identifier: "foo", label: "foo" },
 					line: 1,
 					column: 1,
 					endLine: 2,
@@ -242,6 +376,7 @@ ruleTester.run("no-empty-definitions", rule, {
 			errors: [
 				{
 					messageId: "emptyFootnoteDefinition",
+					data: { identifier: "foo", label: "foo" },
 					line: 1,
 					column: 1,
 					endLine: 2,
@@ -254,6 +389,7 @@ ruleTester.run("no-empty-definitions", rule, {
 			errors: [
 				{
 					messageId: "emptyDefinition",
+					data: { identifier: "foo", label: "foo" },
 					line: 2,
 					column: 1,
 					endLine: 2,
@@ -272,6 +408,7 @@ ruleTester.run("no-empty-definitions", rule, {
 			errors: [
 				{
 					messageId: "emptyDefinition",
+					data: { identifier: "foo", label: "foo" },
 					line: 1,
 					column: 1,
 					endLine: 1,
@@ -290,6 +427,7 @@ ruleTester.run("no-empty-definitions", rule, {
 			errors: [
 				{
 					messageId: "emptyFootnoteDefinition",
+					data: { identifier: "foo", label: "foo" },
 					line: 1,
 					column: 1,
 					endLine: 1,

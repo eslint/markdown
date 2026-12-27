@@ -4,13 +4,20 @@
  */
 
 //-----------------------------------------------------------------------------
+// Imports
+//-----------------------------------------------------------------------------
+
+import { normalizeIdentifier } from "../util.js";
+
+//-----------------------------------------------------------------------------
 // Type Definitions
 //-----------------------------------------------------------------------------
 
 /**
+ * @import { Definition, FootnoteDefinition } from "mdast";
  * @import { MarkdownRuleDefinition } from "../types.js";
  * @typedef {"duplicateDefinition" | "duplicateFootnoteDefinition"} NoDuplicateDefinitionsMessageIds
- * @typedef {[{ allowDefinitions?: string[], allowFootnoteDefinitions?: string[] }]} NoDuplicateDefinitionsOptions
+ * @typedef {[{ allowDefinitions?: string[], allowFootnoteDefinitions?: string[], checkFootnoteDefinitions?: boolean }]} NoDuplicateDefinitionsOptions
  * @typedef {MarkdownRuleDefinition<{ RuleOptions: NoDuplicateDefinitionsOptions, MessageIds: NoDuplicateDefinitionsMessageIds }>} NoDuplicateDefinitionsRuleDefinition
  */
 
@@ -18,21 +25,23 @@
 // Rule Definition
 //-----------------------------------------------------------------------------
 
-/** @type {NoDuplicateDefinitionsRuleDefinition} */
-export default {
+export default /** @satisfies {NoDuplicateDefinitionsRuleDefinition} */ ({
 	meta: {
 		type: "problem",
+		languages: ["markdown/commonmark", "markdown/gfm"],
 
 		docs: {
 			recommended: true,
 			description: "Disallow duplicate definitions",
+			dialects: ["CommonMark", "GFM"],
 			url: "https://github.com/eslint/markdown/blob/main/docs/rules/no-duplicate-definitions.md",
 		},
 
 		messages: {
-			duplicateDefinition: "Unexpected duplicate definition found.",
+			duplicateDefinition:
+				"Unexpected duplicate definition `{{ identifier }}` (label: `{{ label }}`) found. First defined at line {{ firstLine }} (label: `{{ firstLabel }}`).",
 			duplicateFootnoteDefinition:
-				"Unexpected duplicate footnote definition found.",
+				"Unexpected duplicate footnote definition `{{ identifier }}` (label: `{{ label }}`) found. First defined at line {{ firstLine }} (label: `{{ firstLabel }}`).",
 		},
 
 		schema: [
@@ -53,6 +62,9 @@ export default {
 						},
 						uniqueItems: true,
 					},
+					checkFootnoteDefinitions: {
+						type: "boolean",
+					},
 				},
 				additionalProperties: false,
 			},
@@ -62,21 +74,27 @@ export default {
 			{
 				allowDefinitions: ["//"],
 				allowFootnoteDefinitions: [],
+				checkFootnoteDefinitions: true,
 			},
 		],
 	},
 
 	create(context) {
-		const allowDefinitions = new Set(context.options[0]?.allowDefinitions);
-		const allowFootnoteDefinitions = new Set(
-			context.options[0]?.allowFootnoteDefinitions,
+		const allowDefinitions = new Set(
+			context.options[0].allowDefinitions.map(normalizeIdentifier),
 		);
+		const allowFootnoteDefinitions = new Set(
+			context.options[0].allowFootnoteDefinitions.map(
+				normalizeIdentifier,
+			),
+		);
+		const [{ checkFootnoteDefinitions }] = context.options;
 
-		/** @type {Set<string>} */
-		const definitions = new Set();
+		/** @type {Map<string, Definition>} */
+		const definitions = new Map();
 
-		/** @type {Set<string>} */
-		const footnoteDefinitions = new Set();
+		/** @type {Map<string, FootnoteDefinition>} */
+		const footnoteDefinitions = new Map();
 
 		return {
 			definition(node) {
@@ -85,29 +103,51 @@ export default {
 				}
 
 				if (definitions.has(node.identifier)) {
+					const firstDefinitionNode = definitions.get(
+						node.identifier,
+					);
 					context.report({
 						node,
 						messageId: "duplicateDefinition",
+						data: {
+							identifier: node.identifier,
+							label: node.label.trim(),
+							firstLine: firstDefinitionNode.position.start.line,
+							firstLabel: firstDefinitionNode.label.trim(),
+						},
 					});
 				} else {
-					definitions.add(node.identifier);
+					definitions.set(node.identifier, node);
 				}
 			},
 
 			footnoteDefinition(node) {
-				if (allowFootnoteDefinitions.has(node.identifier)) {
+				if (
+					!checkFootnoteDefinitions ||
+					allowFootnoteDefinitions.has(node.identifier)
+				) {
 					return;
 				}
 
 				if (footnoteDefinitions.has(node.identifier)) {
+					const firstFootnoteDefinitionNode = footnoteDefinitions.get(
+						node.identifier,
+					);
 					context.report({
 						node,
 						messageId: "duplicateFootnoteDefinition",
+						data: {
+							identifier: node.identifier,
+							label: node.label,
+							firstLine:
+								firstFootnoteDefinitionNode.position.start.line,
+							firstLabel: firstFootnoteDefinitionNode.label,
+						},
 					});
 				} else {
-					footnoteDefinitions.add(node.identifier);
+					footnoteDefinitions.set(node.identifier, node);
 				}
 			},
 		};
 	},
-};
+});

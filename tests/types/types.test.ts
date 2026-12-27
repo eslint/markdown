@@ -1,16 +1,23 @@
-import markdown, { MarkdownSourceCode } from "@eslint/markdown";
-import type { SourceLocation, SourceRange } from "@eslint/core";
+import markdown, { MarkdownLanguage } from "@eslint/markdown";
 import type {
+	MarkdownLanguageOptions,
 	MarkdownRuleDefinition,
 	MarkdownRuleVisitor,
+	MarkdownSourceCode,
+	MarkdownSyntaxElement,
 	Toml,
 	Json,
-} from "@eslint/markdown/types";
-import { ESLint, Linter } from "eslint";
+	RangeMap,
+	Block,
+} from "@eslint/markdown";
+import type { File, Plugin, SourceLocation, SourceRange } from "@eslint/core";
+import type { ESLint, Linter } from "eslint";
+import type { Position } from "unist";
 import type {
 	// Nodes (abstract)
 	Node,
 	Parent,
+	CodeData,
 	// Nodes
 	Blockquote,
 	Break,
@@ -40,10 +47,76 @@ import type {
 	TableRow,
 	// Extensions (front matter)
 	Yaml,
+	// Contents
+	BlockContent,
+	BlockContentMap,
+	FrontmatterContent,
+	FrontmatterContentMap,
+	PhrasingContent,
+	PhrasingContentMap,
+	RootContent,
+	RootContentMap,
 } from "mdast";
+import type { InlineMath, Math } from "mdast-util-math";
 
+// Test that `Block` extends `Code` and `BlockBase` correctly
+// `meta` property is optional and not required in `Block`
+const validBlock: Block = {
+	// `Code` properties
+	type: "code",
+	value: "const foo = 'bar';",
+
+	// `BlockBase` properties
+	baseIndentText: "  ",
+	comments: [
+		{
+			text: "eslint-disable",
+			position: {
+				start: { line: 1, column: 1, offset: 0 },
+				end: { line: 1, column: 15, offset: 14 },
+			},
+		},
+	],
+	rangeMap: [{ indent: 2, js: 0, md: 4 }],
+};
+
+// Verify `Block` has `Code` properties
+validBlock.type satisfies "code";
+validBlock.position satisfies Position | undefined;
+validBlock.value satisfies string;
+validBlock.lang satisfies string | null | undefined;
+validBlock.meta satisfies string | null | undefined;
+validBlock.data satisfies CodeData | undefined;
+
+// Verify `Block` has `BlockBase` properties
+validBlock.baseIndentText satisfies string;
+validBlock.comments satisfies { text: string; position: Position }[];
+validBlock.comments[0].text satisfies string;
+validBlock.comments[0].position satisfies Position;
+validBlock.rangeMap satisfies RangeMap[];
+
+// Verify `RangeMap` structure
+validBlock.rangeMap[0].indent satisfies number;
+validBlock.rangeMap[0].js satisfies number;
+validBlock.rangeMap[0].md satisfies number;
+
+// Test that `Block` can be used where `Code` is expected
+const codeNode: Code = validBlock;
+codeNode.type satisfies "code";
+
+// Test that `BlockBase` properties are required
+// @ts-expect-error Missing BlockBase properties
+const invalidBlock: Block = {
+	type: "code",
+	value: "code",
+};
+
+markdown satisfies Plugin;
+// This type check verifies that the plugin is compatible with ESLint v9.39.0, v9.x, and v10.x.
+// See: https://github.com/eslint/markdown/pull/648
 markdown satisfies ESLint.Plugin;
 markdown.meta.name satisfies string;
+markdown.meta.namespace satisfies string;
 markdown.meta.version satisfies string;
 
 // Check that the processor is defined:
@@ -52,6 +125,9 @@ markdown.processors.markdown satisfies object;
 // Check that these languages are defined:
 markdown.languages.commonmark satisfies object;
 markdown.languages.gfm satisfies object;
+
+declare const ruleName: keyof typeof markdown.rules;
+markdown.rules[ruleName] satisfies MarkdownRuleDefinition;
 
 markdown.configs["recommended-legacy"] satisfies Linter.LegacyConfig;
 markdown.configs.recommended satisfies Linter.Config[];
@@ -77,6 +153,93 @@ typeof processorPlugins satisfies {};
 	null as AssertAllNamesIn<RecommendedRuleName, RuleName>;
 }
 
+{
+	type ApplyInlineConfigLoc = ReturnType<
+		MarkdownSourceCode["applyInlineConfig"]
+	>["configs"][0]["loc"];
+
+	// Check that `applyInlineConfig`'s return type includes correct `loc` structure.
+	const loc: ApplyInlineConfigLoc = {
+		start: { line: 1, column: 1, offset: 0 },
+		end: { line: 1, column: 1, offset: 0 },
+	};
+}
+
+// Check that `Toml` is registered as mdast front matter and root content.
+({}) as Toml satisfies FrontmatterContent;
+({}) as Toml satisfies FrontmatterContentMap["toml"];
+({}) as Toml satisfies RootContent;
+({}) as Toml satisfies RootContentMap["toml"];
+
+// Check that `Json` is registered as mdast front matter and root content.
+({}) as Json satisfies FrontmatterContent;
+({}) as Json satisfies FrontmatterContentMap["json"];
+({}) as Json satisfies RootContent;
+({}) as Json satisfies RootContentMap["json"];
+
+// Check that `InlineMath` is registered as mdast phrasing and root content.
+({}) as InlineMath satisfies PhrasingContent;
+({}) as InlineMath satisfies PhrasingContentMap["inlineMath"];
+({}) as InlineMath satisfies RootContent;
+({}) as InlineMath satisfies RootContentMap["inlineMath"];
+
+// Check that `Math` is registered as mdast block and root content.
+({}) as Math satisfies BlockContent;
+({}) as Math satisfies BlockContentMap["math"];
+({}) as Math satisfies RootContent;
+({}) as Math satisfies RootContentMap["math"];
+
+// Check that constructor options and mode are optional.
+new MarkdownLanguage();
+new MarkdownLanguage(undefined);
+new MarkdownLanguage({});
+
+// Check that language options can be omitted or explicitly undefined.
+markdown.languages.commonmark.validateLanguageOptions();
+markdown.languages.commonmark.validateLanguageOptions(undefined);
+
+// Check that parse context can be omitted or explicitly undefined.
+declare const file: File;
+markdown.languages.commonmark.parse(file);
+markdown.languages.commonmark.parse(file, undefined);
+
+const validLanguageOptions1: MarkdownLanguageOptions = {
+	frontmatter: false,
+};
+const validLanguageOptions2: MarkdownLanguageOptions = {
+	frontmatter: "yaml",
+};
+const validLanguageOptions3: MarkdownLanguageOptions = {
+	frontmatter: "toml",
+};
+const validLanguageOptions4: MarkdownLanguageOptions = {
+	frontmatter: "json",
+};
+const validLanguageOptions5: MarkdownLanguageOptions = {
+	math: true,
+};
+const validLanguageOptions6: MarkdownLanguageOptions = {
+	math: false,
+};
+const validLanguageOptions7: MarkdownLanguageOptions = {
+	frontmatter: "yaml",
+	math: true,
+};
+const validLanguageOptions8: MarkdownLanguageOptions = {
+	frontmatter: "toml",
+	math: false,
+	unknownOption: "unknown", // Unknown options should be allowed
+};
+
+const invalidLanguageOptions1: MarkdownLanguageOptions = {
+	// @ts-expect-error Invalid value for `frontmatter`
+	frontmatter: "invalid",
+};
+const invalidLanguageOptions2: MarkdownLanguageOptions = {
+	// @ts-expect-error Invalid value for `math`
+	math: "invalid",
+};
+
 (): MarkdownRuleDefinition => ({
 	create({ sourceCode }): MarkdownRuleVisitor {
 		sourceCode satisfies MarkdownSourceCode;
@@ -89,10 +252,20 @@ typeof processorPlugins satisfies {};
 			parent?: Parent | undefined,
 		) {
 			sourceCode.getLoc(node) satisfies SourceLocation;
+			sourceCode.getLocFromIndex(0) satisfies {
+				line: number;
+				column: number;
+			};
+			sourceCode.getIndexFromLoc({ line: 1, column: 1 }) satisfies number;
 			sourceCode.getRange(node) satisfies SourceRange;
 			sourceCode.getParent(node) satisfies Node | undefined;
+			sourceCode.getParent(node) satisfies Parent | undefined;
 			sourceCode.getAncestors(node) satisfies Node[];
 			sourceCode.getText(node) satisfies string;
+			sourceCode.applyInlineConfig().configs[0].loc.start
+				.offset satisfies Position["start"]["offset"];
+			sourceCode.applyInlineConfig().configs[0].loc.end
+				.offset satisfies Position["end"]["offset"];
 		}
 
 		return {
@@ -164,6 +337,12 @@ typeof processorPlugins satisfies {};
 			"toml:exit": (...args) => testVisitor<Toml>(...args),
 			json: (...args) => testVisitor<Json>(...args),
 			"json:exit": (...args) => testVisitor<Json>(...args),
+
+			// Extensions (math)
+			inlineMath: (...args) => testVisitor<InlineMath>(...args),
+			"inlineMath:exit": (...args) => testVisitor<InlineMath>(...args),
+			math: (...args) => testVisitor<Math>(...args),
+			"math:exit": (...args) => testVisitor<Math>(...args),
 
 			// Unknown selectors allowed
 			"heading[depth=1]"(node: Node, parent?: ParentNode) {},
@@ -243,3 +422,42 @@ typeof processorPlugins satisfies {};
 		return {};
 	},
 });
+
+// `meta.docs.recommended` can be any type
+(): MarkdownRuleDefinition => ({
+	create() {
+		return {};
+	},
+	meta: {
+		docs: {
+			recommended: {
+				severity: "warn",
+				options: ["never"],
+			},
+		},
+	},
+});
+
+// `context.report` should accept nodes returned by `getInlineConfigNodes`
+(): MarkdownRuleDefinition => ({
+	create(context) {
+		const inlineConfigNodes = context.sourceCode.getInlineConfigNodes();
+
+		return {
+			"root:exit"() {
+				for (const node of inlineConfigNodes) {
+					context.report({
+						node,
+						messageId: "message",
+					});
+				}
+			},
+		};
+	},
+});
+
+({}) as MarkdownSyntaxElement satisfies
+	Node | { value: string; position: Position };
+
+// @ts-expect-error Invalid type for `MarkdownSyntaxElement`
+({}) as MarkdownSyntaxElement satisfies { unknown: string };

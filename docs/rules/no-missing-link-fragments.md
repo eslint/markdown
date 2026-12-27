@@ -11,7 +11,7 @@ This rule uses GitHub's heading algorithm for generating heading IDs, implemente
 ```markdown
 # Introduction
 
-[Link](#introduction) 
+[Link](#introduction)
 ```
 
 ## Rule Details
@@ -75,7 +75,7 @@ This rule supports the following options:
 
     ```markdown
     <!-- eslint markdown/no-missing-link-fragments: ["error", { ignoreCase: false }] -->
-    
+
     # Case Test
 
     [Invalid Link with different case](#CASE-TEST)
@@ -85,7 +85,7 @@ This rule supports the following options:
 
     ```markdown
     <!-- eslint markdown/no-missing-link-fragments: ["error", { ignoreCase: false }] -->
-    
+
     # Case Test
 
     [Valid Link with matching case](#case-test)
@@ -94,7 +94,7 @@ This rule supports the following options:
 * `allowPattern: string` -
     A regular expression string. If a link fragment matches this pattern, it will be ignored by the rule. This is useful for fragments that are dynamically generated or handled by other tools. (default: `""`)
 
-    Examples of **correct** code when configured as `"no-missing-link-fragments": ["error", { allowPattern: "" }]`:
+    Examples of **correct** code when configured as `"no-missing-link-fragments": ["error", { allowPattern: "^figure-" }]`:
 
     ```markdown
     <!-- eslint markdown/no-missing-link-fragments: ["error", { allowPattern: "^figure-" }] -->
@@ -102,7 +102,7 @@ This rule supports the following options:
     [Ignored Link](#figure-19)
     ```
 
-## When Not To Use It
+## When Not to Use It
 
 You might consider disabling this rule if:
 
@@ -115,4 +115,4 @@ You might consider disabling this rule if:
 
 ## Prior Art
 
-* [MD051 - Link fragments should be valid](https://github.com/DavidAnson/markdownlint/blob/main/doc/md051.md)
+* [MD051 - link-fragments](https://github.com/DavidAnson/markdownlint/blob/main/doc/md051.md#md051---link-fragments-should-be-valid)

@@ -14,7 +14,7 @@ Here is some regular Markdown text that will be ignored.
 ```js
 // This also gets linted
 
-/* eslint quotes: [2, "double"] */
+/* eslint no-alert: "error" */
 
 function hello() {
     console.log("Hello, world!");
@@ -38,7 +38,7 @@ This is plain text and doesn't get linted.
 
 Unless a fenced code block's syntax appears as a file extension in file patterns in your config file, it will be ignored.
 
-**Important:** You cannot combine this processor and Markdown-specific linting rules. You can either lint the code blocks or lint the Markdown, but not both. This is an ESLint limitation.
+**Important:** You cannot combine this processor with Markdown-specific linting rules in a single ESLint run. When the processor is applied, ESLint only lints the code blocks it extracts. This is a current limitation of ESLint processors. See [Linting Markdown Content and Code Blocks](#linting-markdown-content-and-code-blocks) for a way to lint both.
 
 ## Basic Configuration
 
@@ -46,13 +46,14 @@ To enable the Markdown processor, use the `processor` configuration, which conta
 
 ```js
 // eslint.config.js
+import { defineConfig } from "eslint/config";
 import markdown from "@eslint/markdown";
 
-export default [
-    ...markdown.configs.processor
+export default defineConfig([
+    markdown.configs.processor
 
     // your other configs here
-];
+]);
 ```
 
 ## Advanced Configuration
@@ -76,9 +77,10 @@ Here's an example:
 
 ```js
 // eslint.config.js
+import { defineConfig } from "eslint/config";
 import markdown from "@eslint/markdown";
 
-export default [
+export default defineConfig([
     {
         // 1. Add the plugin
         plugins: {
@@ -101,7 +103,7 @@ export default [
     }
 
     // your other configs here
-];
+]);
 ```
 
 ## Frequently-Disabled Rules
@@ -110,18 +112,19 @@ Some rules that catch mistakes in regular code are less helpful in documentation
 For example, `no-undef` would flag variables that are declared outside of a code snippet because they aren't relevant to the example.
 The `markdown.configs.processor` config disables these rules in Markdown files:
 
-- [`no-undef`](https://eslint.org/docs/rules/no-undef)
-- [`no-unused-expressions`](https://eslint.org/docs/rules/no-unused-expressions)
-- [`no-unused-vars`](https://eslint.org/docs/rules/no-unused-vars)
-- [`padded-blocks`](https://eslint.org/docs/rules/padded-blocks)
+- [`no-undef`](https://eslint.org/docs/latest/rules/no-undef)
+- [`no-unused-expressions`](https://eslint.org/docs/latest/rules/no-unused-expressions)
+- [`no-unused-vars`](https://eslint.org/docs/latest/rules/no-unused-vars)
+- [`padded-blocks`](https://eslint.org/docs/latest/rules/padded-blocks)
 
 Use glob patterns to disable more rules just for Markdown code blocks:
 
 ```js
 // / eslint.config.js
+import { defineConfig } from "eslint/config";
 import markdown from "@eslint/markdown";
 
-export default [
+export default defineConfig([
     {
         plugins: {
             markdown
@@ -142,7 +145,7 @@ export default [
     }
 
     // your other configs here
-];
+]);
 ```
 
 ## Additional Notes
@@ -176,21 +179,26 @@ eslint --fix .
 
 The processor will convert HTML comments immediately preceding a code block into JavaScript block comments and insert them at the beginning of the source code that it passes to ESLint.
 This permits configuring ESLint via configuration comments while keeping the configuration comments themselves hidden when the markdown is rendered.
-Comment bodies are passed through unmodified, so the plugin supports any [configuration comments](http://eslint.org/docs/user-guide/configuring) supported by ESLint itself.
+Comment bodies are passed through unmodified, so the plugin supports any [configuration comments](https://eslint.org/docs/latest/use/configure) supported by ESLint itself.
 
-This example enables the `alert` global variable, disables the `no-alert` rule, and configures the `quotes` rule to prefer single quotes:
+This example enables the `alert` global variable, disables the `no-alert` rule, and configures the `yoda` rule to require literals on the left side of comparisons:
+
+<!-- eslint-skip -->
 
 ````markdown
 <!-- global alert -->
 <!-- eslint-disable no-alert -->
-<!-- eslint quotes: ["error", "single"] -->
+<!-- eslint yoda: ["error", "always"] -->
 
 ```js
-alert('Hello, world!');
+const answer = 6 * 7;
+alert(42 === answer);
 ```
 ````
 
 Each code block in a file is linted separately, so configuration comments apply only to the code block that immediately follows.
+
+<!-- eslint-skip -->
 
 ````markdown
 Assuming `no-alert` is enabled in `eslint.config.js`, the first code block will have no error from `no-alert`:
@@ -235,3 +243,26 @@ highlighting. Skip the block to prevent warnings about invalid syntax.
 console.log("This code block is linted normally.");
 ```
 ````
+
+## Linting Markdown Content and Code Blocks
+
+To lint Markdown content and fenced code blocks, use two configuration files: `eslint.config.js` with the [`processor` configuration](#basic-configuration) for fenced code blocks and `eslint.config-content.js` with the [`recommended` configuration](../../README.md#configurations) for Markdown content.
+
+Run ESLint once with each configuration:
+
+```sh
+eslint .                              # lints fenced code blocks
+eslint -c eslint.config-content.js .  # lints Markdown content
+```
+
+This approach works well in CI and git hooks. Editor integrations may run only the default configuration, so they might not report Markdown content errors from `eslint.config-content.js` while you type. This repository uses the same two-configuration setup in its lint scripts and git hooks.
+
+### Known Limitations
+
+Each ESLint run uses its own rule configuration and checks for unused disable directives independently. If you place a disable comment for a Markdown rule immediately before a fenced code block, the processor treats it as a [configuration comment for that block](#configuration-comments). When linting the code block, ESLint may report the directive as unused and remove it with `--fix`, even if it is needed when linting the Markdown content.
+
+For example, placing `<!-- eslint-disable markdown/no-multiple-h1 -->` before a fenced code block can suppress an error on a second H1 heading later in the document. If ESLint removes the comment with `--fix` while linting the code block, it will report the previously suppressed error the next time it lints the Markdown content.
+
+To prevent the processor from copying an `eslint-disable` or `eslint-enable` comment into a code block, place a Markdown paragraph or heading between the comment and the code block. Blank lines alone are not enough to separate them. This workaround does not apply to `eslint-disable-next-line`, which must remain directly above the line it suppresses.
+
+If the same comment disables both a Markdown rule and a rule for the code block, separating it from the fence also removes the suppression for the code-block rule. Keep the Markdown rule in the HTML comment and disable the code-block rule inside the fence using a comment such as `/* eslint-disable no-alert */` in a JavaScript block.

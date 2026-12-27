@@ -20,10 +20,15 @@ Examples of **incorrect** code for this rule:
 [Skip to Content](#)
 ```
 
+## Options
+
+This rule has no options.
+
 ## When Not to Use It
 
 If you aren't concerned with empty links, you can safely disable this rule.
 
 ## Prior Art
 
-* [MD042 - no-empty-links](https://github.com/DavidAnson/markdownlint/blob/main/doc/md042.md)
+* [MD042 - no-empty-links](https://github.com/DavidAnson/markdownlint/blob/main/doc/md042.md#md042---no-empty-links)
+* [remark-lint-no-empty-url](https://github.com/remarkjs/remark-lint/tree/main/packages/remark-lint-no-empty-url#remark-lint-no-empty-url)

@@ -10,7 +10,7 @@
 /**
  * @import { MarkdownRuleDefinition } from "../types.js";
  * @typedef {"missingSpace"} NoMissingAtxHeadingSpaceMessageIds
- * @typedef {[]} NoMissingAtxHeadingSpaceOptions
+ * @typedef {[{ checkClosedHeadings?: boolean }]} NoMissingAtxHeadingSpaceOptions
  * @typedef {MarkdownRuleDefinition<{ RuleOptions: NoMissingAtxHeadingSpaceOptions, MessageIds: NoMissingAtxHeadingSpaceMessageIds }>} NoMissingAtxHeadingSpaceRuleDefinition
  */
 
@@ -18,87 +18,122 @@
 // Helpers
 //-----------------------------------------------------------------------------
 
-const headingPattern = /^(#{1,6})(?:[^# \t]|$)/u;
-const newLinePattern = /\r?\n/u;
+const leadingAtxHeadingHashPattern =
+	/(?:^|(?<=[\r\n]))(?<hashes>#{1,6})(?:[^# \t]|$)/gu;
+const trailingAtxHeadingHashPattern =
+	/(?<![ \t])(?<spaces>[ \t]*)(?<=(?<!\\)(?:\\{2})*)(?<hashes>#+)[ \t]*$/u;
 
 //-----------------------------------------------------------------------------
 // Rule Definition
 //-----------------------------------------------------------------------------
 
-/** @type {NoMissingAtxHeadingSpaceRuleDefinition} */
-export default {
+export default /** @satisfies {NoMissingAtxHeadingSpaceRuleDefinition} */ ({
 	meta: {
 		type: "problem",
+		languages: ["markdown/commonmark", "markdown/gfm"],
 
 		docs: {
 			recommended: true,
 			description:
 				"Disallow headings without a space after the hash characters",
+			dialects: ["CommonMark", "GFM"],
 			url: "https://github.com/eslint/markdown/blob/main/docs/rules/no-missing-atx-heading-space.md",
 		},
 
 		fixable: "whitespace",
 
 		messages: {
-			missingSpace: "Missing space after hash(es) on ATX style heading.",
+			missingSpace:
+				"Missing space {{position}} hash(es) on ATX style heading.",
 		},
+
+		schema: [
+			{
+				type: "object",
+				properties: {
+					checkClosedHeadings: {
+						type: "boolean",
+					},
+				},
+				additionalProperties: false,
+			},
+		],
+
+		defaultOptions: [{ checkClosedHeadings: false }],
 	},
 
 	create(context) {
+		const { sourceCode } = context;
+		const [{ checkClosedHeadings }] = context.options;
+
 		return {
+			heading(node) {
+				if (!checkClosedHeadings) {
+					return;
+				}
+
+				const text = sourceCode.getText(node);
+				const match = trailingAtxHeadingHashPattern.exec(text);
+
+				if (match === null || match.index === 0) {
+					return;
+				}
+
+				const { spaces, hashes } = match.groups;
+
+				if (spaces.length > 0) {
+					return;
+				}
+
+				const startOffset = node.position.start.offset + match.index;
+				const endOffset = startOffset + hashes.length;
+
+				context.report({
+					loc: {
+						start: sourceCode.getLocFromIndex(startOffset - 1),
+						end: sourceCode.getLocFromIndex(endOffset),
+					},
+					messageId: "missingSpace",
+					data: { position: "before" },
+					fix(fixer) {
+						return fixer.insertTextBeforeRange(
+							[startOffset, startOffset + 1],
+							" ",
+						);
+					},
+				});
+			},
+
 			paragraph(node) {
-				if (node.children && node.children.length > 0) {
-					const firstTextChild = node.children.find(
-						child => child.type === "text",
-					);
-					if (!firstTextChild) {
-						return;
-					}
+				const text = sourceCode.getText(node);
 
-					const text = context.sourceCode.getText(firstTextChild);
-					const lines = text.split(newLinePattern);
+				/** @type {RegExpExecArray | null} */
+				let match;
 
-					lines.forEach((line, idx) => {
-						const lineNum =
-							firstTextChild.position.start.line + idx;
+				while (
+					(match = leadingAtxHeadingHashPattern.exec(text)) !== null
+				) {
+					const { hashes } = match.groups;
+					const startOffset =
+						node.position.start.offset + match.index;
+					const endOffset = startOffset + hashes.length;
 
-						const match = headingPattern.exec(line);
-						if (!match) {
-							return;
-						}
-
-						const hashes = match[1];
-
-						const startColumn =
-							firstTextChild.position.start.column;
-
-						context.report({
-							loc: {
-								start: { line: lineNum, column: startColumn },
-								end: {
-									line: lineNum,
-									column: startColumn + hashes.length + 1,
-								},
-							},
-							messageId: "missingSpace",
-							fix(fixer) {
-								const offset =
-									firstTextChild.position.start.offset +
-									lines.slice(0, idx).join("\n").length +
-									(idx > 0 ? 1 : 0);
-
-								return fixer.insertTextAfterRange(
-									[
-										offset + hashes.length - 1,
-										offset + hashes.length,
-									],
-									" ",
-								);
-							},
-						});
+					context.report({
+						loc: {
+							start: sourceCode.getLocFromIndex(startOffset),
+							end: sourceCode.getLocFromIndex(endOffset + 1),
+						},
+						messageId: "missingSpace",
+						data: { position: "after" },
+						fix(fixer) {
+							return fixer.insertTextAfterRange(
+								[endOffset - 1, endOffset],
+								" ",
+							);
+						},
 					});
 				}
 			},
 		};
 	},
-};
+});

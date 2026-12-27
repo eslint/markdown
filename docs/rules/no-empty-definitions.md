@@ -13,7 +13,7 @@ Markdown allows you to specify a label as a placeholder for a URL in both links 
 
 [ESLint][^eslint]
 
-[^eslint]: Find and fix problmes in your JavaScript code
+[^eslint]: Find and fix problems in your JavaScript code
 ```
 
 Definitions with an empty URL or only an empty fragment (`#`), as well as footnote definitions with no content, are usually mistakes and do not provide useful information.
@@ -88,4 +88,5 @@ If you aren't concerned with empty definitions, you can safely disable this rule
 
 ## Prior Art
 
-* [remark-lint-no-empty-url](https://github.com/remarkjs/remark-lint/tree/main/packages/remark-lint-no-empty-url)
+* [MD042 - no-empty-links](https://github.com/DavidAnson/markdownlint/blob/main/doc/md042.md#md042---no-empty-links)
+* [remark-lint-no-empty-url](https://github.com/remarkjs/remark-lint/tree/main/packages/remark-lint-no-empty-url#remark-lint-no-empty-url)

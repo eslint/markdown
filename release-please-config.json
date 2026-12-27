@@ -1,18 +1,12 @@
 {
+  "extra-label": "triage:no",
+  "pull-request-footer": "This PR was generated with [Release Please](https://github.com/googleapis/release-please). See [documentation](https://github.com/googleapis/release-please#release-please).\n\n<!-- @coderabbitai ignore -->",
   "packages": {
     ".": {
       "release-type": "node",
       "pull-request-title-pattern": "chore: release ${version} 🚀",
       "include-component-in-tag": false,
-      "extra-files": [
-        "src/index.js",
-        "src/processor.js",
-        {
-          "type": "json",
-          "path": "jsr.json",
-          "jsonpath": "$.version"
-        }
-      ]
+      "extra-files": ["src/index.js", "src/processor.js"]
     }
   }
 }

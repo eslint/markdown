@@ -18,15 +18,14 @@ import rules from "./build/rules.js";
 //-----------------------------------------------------------------------------
 
 /**
- * @import { Linter } from "eslint";
- * @typedef {Linter.RulesRecord} RulesRecord
+ * @import { ConfigObject, RulesConfig } from "@eslint/core";
  */
 
 //-----------------------------------------------------------------------------
 // Exports
 //-----------------------------------------------------------------------------
 
-/** @type {RulesRecord} */
+/** @satisfies {RulesConfig} */
 const processorRulesConfig = {
 	// The Markdown parser automatically trims trailing
 	// newlines from code blocks.
@@ -54,7 +53,8 @@ let recommendedPlugins, processorPlugins;
 const plugin = {
 	meta: {
 		name: "@eslint/markdown",
-		version: "7.1.0", // x-release-please-version
+		namespace: "markdown",
+		version: "9.1.0", // x-release-please-version
 	},
 	processors: {
 		markdown: processor,
@@ -98,7 +98,7 @@ const plugin = {
 				rules: recommendedRules,
 			},
 		],
-		processor: [
+		processor: /** @type {ConfigObject[]} */ ([
 			{
 				name: "markdown/recommended/plugin",
 				plugins: (processorPlugins = {}),
@@ -126,12 +126,14 @@ const plugin = {
 					...processorRulesConfig,
 				},
 			},
-		],
+		]),
 	},
 };
 
-// @ts-expect-error
-recommendedPlugins.markdown = processorPlugins.markdown = plugin;
+Object.assign(recommendedPlugins, { markdown: plugin });
+Object.assign(processorPlugins, { markdown: plugin });
 
 export default plugin;
 export { MarkdownSourceCode };
+export * from "./language/markdown-language.js";
+export * from "./types.js";

@@ -25,13 +25,14 @@ Examples of **incorrect** code:
 
 ```markdown
 <!-- eslint markdown/no-duplicate-definitions: "error" -->
+
 <!-- definition -->
 
 [mercury]: https://example.com/mercury/
 [mercury]: https://example.com/venus/
 
 [earth]: https://example.com/earth/
-[Earth]: https://example.com/mars/ 
+[Earth]: https://example.com/mars/
 
 <!-- footnote definition -->
 
@@ -46,6 +47,7 @@ Examples of **correct** code:
 
 ```markdown
 <!-- eslint markdown/no-duplicate-definitions: "error" -->
+
 <!-- definition -->
 
 [mercury]: https://example.com/mercury/
@@ -72,6 +74,7 @@ The following options are available on this rule:
 
     ```markdown
     <!-- eslint markdown/no-duplicate-definitions: ["error", { allowDefinitions: ["mercury"] }] -->
+
     [mercury]: https://example.com/mercury/
     [mercury]: https://example.com/venus/
     ```
@@ -82,6 +85,18 @@ The following options are available on this rule:
 
     ```markdown
     <!-- eslint markdown/no-duplicate-definitions: ["error", { allowFootnoteDefinitions: ["mercury"] }] -->
+
+    [^mercury]: Hello, Mercury!
+    [^mercury]: Hello, Venus!
+    ```
+
+- `checkFootnoteDefinitions: boolean` - When set to `false`, the rule will not report duplicate footnote definitions. (default: `true`)
+
+    Examples of **correct** code when configured as `"no-duplicate-definitions": ["error", { checkFootnoteDefinitions: false }]`:
+
+    ```markdown
+    <!-- eslint markdown/no-duplicate-definitions: ["error", { checkFootnoteDefinitions: false }] -->
+
     [^mercury]: Hello, Mercury!
     [^mercury]: Hello, Venus!
     ```
@@ -89,3 +104,8 @@ The following options are available on this rule:
 ## When Not to Use It
 
 If you are using a different style of definition comments, or not concerned with duplicate definitions, you can safely disable this rule.
+
+## Prior Art
+
+* [MD053 - link-image-reference-definitions](https://github.com/DavidAnson/markdownlint/blob/main/doc/md053.md#md053---link-and-image-reference-definitions-should-be-needed)
+* [remark-lint-no-duplicate-definitions](https://github.com/remarkjs/remark-lint/tree/main/packages/remark-lint-no-duplicate-definitions#remark-lint-no-duplicate-definitions)

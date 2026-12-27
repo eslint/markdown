@@ -18,15 +18,16 @@
 // Rule Definition
 //-----------------------------------------------------------------------------
 
-/** @type {TableColumnCountRuleDefinition} */
-export default {
+export default /** @satisfies {TableColumnCountRuleDefinition} */ ({
 	meta: {
 		type: "problem",
+		languages: ["markdown/gfm"],
 
 		docs: {
-			recommended: true,
+			recommended: false,
 			description:
 				"Disallow data rows in a GitHub Flavored Markdown table from having more cells than the header row",
+			dialects: ["GFM"],
 			url: "https://github.com/eslint/markdown/blob/main/docs/rules/table-column-count.md",
 		},
 
@@ -81,8 +82,8 @@ export default {
 							},
 							messageId: "extraCells",
 							data: {
-								actualCells: String(actualCellsLength),
-								expectedCells: String(expectedCellsLength),
+								actualCells: actualCellsLength,
+								expectedCells: expectedCellsLength,
 							},
 						});
 					} else if (
@@ -101,8 +102,8 @@ export default {
 							},
 							messageId: "missingCells",
 							data: {
-								actualCells: String(actualCellsLength),
-								expectedCells: String(expectedCellsLength),
+								actualCells: actualCellsLength,
+								expectedCells: expectedCellsLength,
 							},
 						});
 					}
@@ -110,4 +111,4 @@ export default {
 			},
 		};
 	},
-};
+});

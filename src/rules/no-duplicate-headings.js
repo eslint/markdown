@@ -8,7 +8,6 @@
 //-----------------------------------------------------------------------------
 
 /**
- * @import { Heading } from "mdast";
  * @import { MarkdownRuleDefinition } from "../types.js";
  * @typedef {"duplicateHeading"} NoDuplicateHeadingsMessageIds
  * @typedef {[{ checkSiblingsOnly?: boolean }]} NoDuplicateHeadingsOptions
@@ -16,40 +15,18 @@
  */
 
 //-----------------------------------------------------------------------------
-// Helpers
-//-----------------------------------------------------------------------------
-
-/**
- * This pattern does not match backslash-escaped `#` characters
- * @example
- * ```markdown
- * <!-- OK -->
- * ### foo ###
- * ## foo ###
- * # foo #
- *
- * <!-- NOT OK -->
- * ### foo \###
- * ## foo #\##
- * # foo \#
- * ```
- *
- * @see https://spec.commonmark.org/0.31.2/#example-76
- */
-const trailingAtxHeadingHashPattern = /(?<![ \t])[ \t]+#+[ \t]*$/u;
-const leadingAtxHeadingHashPattern = /^#{1,6}[ \t]+/u;
-
-//-----------------------------------------------------------------------------
 // Rule Definition
 //-----------------------------------------------------------------------------
 
-/** @type {NoDuplicateHeadingsRuleDefinition} */
-export default {
+export default /** @satisfies {NoDuplicateHeadingsRuleDefinition} */ ({
 	meta: {
 		type: "problem",
+		languages: ["markdown/commonmark", "markdown/gfm"],
 
 		docs: {
+			recommended: false,
 			description: "Disallow duplicate headings in the same document",
+			dialects: ["CommonMark", "GFM"],
 			url: "https://github.com/eslint/markdown/blob/main/docs/rules/no-duplicate-headings.md",
 		},
 
@@ -74,7 +51,6 @@ export default {
 
 	create(context) {
 		const [{ checkSiblingsOnly }] = context.options;
-		const { sourceCode } = context;
 
 		/** @type {Map<number, Set<string>>} */
 		const headingsByLevel = checkSiblingsOnly
@@ -89,46 +65,15 @@ export default {
 			: new Map([[1, new Set()]]);
 		let lastLevel = 1;
 		let currentLevelHeadings = headingsByLevel.get(lastLevel);
-
-		/**
-		 * Gets the text of a heading node
-		 * @param {Heading} node The heading node
-		 * @returns {string} The heading text
-		 */
-		function getHeadingText(node) {
-			/*
-			 * There are two types of headings in markdown:
-			 * - ATX headings, which consist of 1-6 # characters followed by content
-			 *   and optionally ending with any number of # characters
-			 * - Setext headings, which are underlined with = or -
-			 *   Setext headings are identified by being on two lines instead of one,
-			 *   with the second line containing only = or - characters. In order to
-			 *   get the correct heading text, we need to determine which type of
-			 *   heading we're dealing with.
-			 */
-			const isSetext =
-				node.position.start.line !== node.position.end.line;
-
-			if (isSetext) {
-				// get only the text from the first line
-				return sourceCode.lines[node.position.start.line - 1].trim();
-			}
-
-			// For ATX headings, get the text between the # characters
-			const text = sourceCode.getText(node);
-
-			/*
-			 * Please avoid using `String.prototype.trim()` here,
-			 * as it would remove intentional non-breaking space (NBSP) characters.
-			 */
-			return text
-				.replace(leadingAtxHeadingHashPattern, "") // Remove leading # characters
-				.replace(trailingAtxHeadingHashPattern, ""); // Remove trailing # characters
-		}
+		/** @type {string} */
+		let headingChildrenSequence;
+		/** @type {string} */
+		let headingText;
 
 		return {
 			heading(node) {
-				const headingText = getHeadingText(node);
+				headingChildrenSequence = "";
+				headingText = "";
 
 				if (checkSiblingsOnly) {
 					const currentLevel = node.depth;
@@ -146,8 +91,31 @@ export default {
 					lastLevel = currentLevel;
 					currentLevelHeadings = headingsByLevel.get(currentLevel);
 				}
+			},
 
-				if (currentLevelHeadings.has(headingText)) {
+			"heading *"({ type, alt, url, value }) {
+				/** @type {string} */
+				let comparisonValue = value;
+				/** @type {string} */
+				let text = value;
+
+				if (type === "image") {
+					comparisonValue = `${alt.length}:${alt}${url.length}:${url}`;
+					text = alt;
+				} else if (type === "html") {
+					text = "";
+				}
+
+				if (comparisonValue) {
+					headingChildrenSequence += `[${type},${comparisonValue.length}:${comparisonValue}]`;
+					headingText += text;
+				} else {
+					headingChildrenSequence += `[${type}]`;
+				}
+			},
+
+			"heading:exit"(node) {
+				if (currentLevelHeadings.has(headingChildrenSequence)) {
 					context.report({
 						loc: node.position,
 						messageId: "duplicateHeading",
@@ -156,9 +124,9 @@ export default {
 						},
 					});
 				} else {
-					currentLevelHeadings.add(headingText);
+					currentLevelHeadings.add(headingChildrenSequence);
 				}
 			},
 		};
 	},
-};
+});

@@ -13,8 +13,10 @@ import { MarkdownSourceCode } from "./markdown-source-code.js";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { frontmatterFromMarkdown } from "mdast-util-frontmatter";
 import { gfmFromMarkdown } from "mdast-util-gfm";
+import { mathFromMarkdown } from "mdast-util-math";
 import { frontmatter } from "micromark-extension-frontmatter";
 import { gfm } from "micromark-extension-gfm";
+import { math } from "micromark-extension-math";
 
 //-----------------------------------------------------------------------------
 // Types
@@ -22,7 +24,7 @@ import { gfm } from "micromark-extension-gfm";
 
 /**
  * @import { Language, File, ParseResult, OkParseResult } from "@eslint/core";
- * @import { Root } from "mdast";
+ * @import { Node, Root } from "mdast";
  * @import { Options } from "mdast-util-from-markdown";
  * @import { MarkdownLanguageOptions, MarkdownLanguageContext } from "../types.js";
  * @typedef {Options['extensions']} Extensions
@@ -54,8 +56,8 @@ const jsonFrontmatterConfig = {
 /**
  * Create parser options based on `mode` and `languageOptions`.
  * @param {ParserMode} mode The markdown parser mode.
- * @param {MarkdownLanguageOptions} languageOptions Language options.
- * @returns {{extensions: Extensions, mdastExtensions: MdastExtensions}} Parser options for micromark and mdast
+ * @param {MarkdownLanguageOptions} [languageOptions] Language options.
+ * @returns {{extensions: Extensions, mdastExtensions: MdastExtensions}} Parser options for micromark and mdast.
  */
 function createParserOptions(mode, languageOptions) {
 	/** @type {Extensions} */
@@ -88,6 +90,15 @@ function createParserOptions(mode, languageOptions) {
 		}
 	}
 
+	// 3. `languageOptions.math`: Handle math option
+	const mathOption = languageOptions?.math;
+
+	// Skip math entirely if false
+	if (mathOption === true) {
+		extensions.push(math());
+		mdastExtensions.push(mathFromMarkdown());
+	}
+
 	return {
 		extensions,
 		mdastExtensions,
@@ -100,7 +111,7 @@ function createParserOptions(mode, languageOptions) {
 
 /**
  * Markdown Language Object
- * @implements {Language}
+ * @implements {Language<{ LangOptions: MarkdownLanguageOptions; Code: MarkdownSourceCode; RootNode: Root; Node: Node }>}
  */
 export class MarkdownLanguage {
 	/**
@@ -133,6 +144,7 @@ export class MarkdownLanguage {
 	 */
 	defaultLanguageOptions = {
 		frontmatter: false,
+		math: false,
 	};
 
 	/**
@@ -143,7 +155,7 @@ export class MarkdownLanguage {
 
 	/**
 	 * Creates a new instance.
-	 * @param {Object} options The options to use for this instance.
+	 * @param {Object} [options] The options to use for this instance.
 	 * @param {ParserMode} [options.mode] The Markdown parser mode to use.
 	 */
 	constructor({ mode } = {}) {
@@ -154,11 +166,12 @@ export class MarkdownLanguage {
 
 	/**
 	 * Validates the language options.
-	 * @param {MarkdownLanguageOptions} languageOptions The language options to validate.
+	 * @param {MarkdownLanguageOptions} [languageOptions] The language options to validate.
 	 * @returns {void}
 	 * @throws {Error} When the language options are invalid.
 	 */
 	validateLanguageOptions(languageOptions) {
+		// `frontmatter` option validation
 		const frontmatterOption = languageOptions?.frontmatter;
 		const validFrontmatterOptions = new Set([
 			false,
@@ -172,7 +185,16 @@ export class MarkdownLanguage {
 			!validFrontmatterOptions.has(frontmatterOption)
 		) {
 			throw new Error(
-				`Invalid language option value \`${frontmatterOption}\` for frontmatter.`,
+				`Invalid language option value \`${String(frontmatterOption)}\` for frontmatter. Expected one of \`false\`, \`"yaml"\`, \`"toml"\`, or \`"json"\`.`,
+			);
+		}
+
+		// `math` option validation
+		const mathOption = languageOptions?.math;
+
+		if (mathOption !== undefined && typeof mathOption !== "boolean") {
+			throw new Error(
+				`Invalid language option value \`${String(mathOption)}\` for math. Expected a boolean.`,
 			);
 		}
 	}
@@ -180,7 +202,7 @@ export class MarkdownLanguage {
 	/**
 	 * Parses the given file into an AST.
 	 * @param {File} file The virtual file to parse.
-	 * @param {MarkdownLanguageContext} context The options to use for parsing.
+	 * @param {MarkdownLanguageContext} [context] The options to use for parsing.
 	 * @returns {ParseResult<Root>} The result of parsing.
 	 */
 	parse(file, context) {

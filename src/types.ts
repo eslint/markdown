@@ -43,25 +43,22 @@ import type {
 	// Extensions (front matter)
 	Yaml,
 } from "mdast";
+import type { InlineMath, Math } from "mdast-util-math";
+import type { Position } from "unist";
 import type {
-	CustomRuleDefinitionType,
-	CustomRuleTypeDefinitions,
 	LanguageContext,
 	LanguageOptions,
 	RuleVisitor,
 } from "@eslint/core";
-import type { MarkdownSourceCode } from "./index.js";
-
-//------------------------------------------------------------------------------
-// Helpers
-//------------------------------------------------------------------------------
-
-/** Adds matching `:exit` selectors for all properties of a `RuleVisitor`. */
-type WithExit<RuleVisitorType extends RuleVisitor> = {
-	[Key in keyof RuleVisitorType as
-		| Key
-		| `${Key & string}:exit`]: RuleVisitorType[Key];
-};
+import type {
+	CustomRuleDefinitionType,
+	CustomRuleTypeDefinitions,
+	CustomRuleVisitorWithExit,
+} from "@eslint/plugin-kit";
+import type {
+	InlineConfigComment,
+	MarkdownSourceCode,
+} from "./language/markdown-source-code.js";
 
 //------------------------------------------------------------------------------
 // Exports: Processor
@@ -75,13 +72,11 @@ export interface RangeMap {
 
 export interface BlockBase {
 	baseIndentText: string;
-	comments: string[];
+	comments: { text: string; position: Position }[];
 	rangeMap: RangeMap[];
 }
 
-export interface Block extends Node, BlockBase {
-	meta: string | null;
-}
+export type Block = Code & BlockBase;
 
 //------------------------------------------------------------------------------
 // Exports: HTML
@@ -187,8 +182,23 @@ export interface Json extends Literal {
  */
 export interface JsonData extends Data {}
 
+/**
+ * Registers additional mdast nodes as valid front matter and root content.
+ */
+declare module "mdast" {
+	interface FrontmatterContentMap {
+		toml: Toml;
+		json: Json;
+	}
+
+	interface RootContentMap {
+		toml: Toml;
+		json: Json;
+	}
+}
+
 //------------------------------------------------------------------------------
-// Exports: Markdown Language
+// Exports: Language and Source Code
 //------------------------------------------------------------------------------
 
 /**
@@ -197,8 +207,15 @@ export interface JsonData extends Data {}
 export interface MarkdownLanguageOptions extends LanguageOptions {
 	/**
 	 * The options for parsing frontmatter.
+	 * @default false
 	 */
 	frontmatter?: false | "yaml" | "toml" | "json";
+
+	/**
+	 * The options for parsing math.
+	 * @default false
+	 */
+	math?: boolean;
 }
 
 /**
@@ -206,47 +223,54 @@ export interface MarkdownLanguageOptions extends LanguageOptions {
  */
 export type MarkdownLanguageContext = LanguageContext<MarkdownLanguageOptions>;
 
+/**
+ * A Markdown syntax element, including nodes and comments.
+ */
+export type MarkdownSyntaxElement = Node | InlineConfigComment;
+
 //------------------------------------------------------------------------------
 // Exports: Markdown Rule Definition
 //------------------------------------------------------------------------------
 
 export interface MarkdownRuleVisitor
-	extends RuleVisitor,
-		WithExit<
+	extends
+		RuleVisitor,
+		CustomRuleVisitorWithExit<
 			{
 				root?(node: Root): void;
 			} & {
-				[NodeType in
-					| Blockquote // Nodes
-					| Break
-					| Code
-					| Definition
-					| Emphasis
-					| Heading
-					| Html
-					| Image
-					| ImageReference
-					| InlineCode
-					| Link
-					| LinkReference
-					| List
-					| ListItem
-					| Paragraph
-					| Strong
-					| Text
-					| ThematicBreak
-					| Delete // Extensions (GFM)
-					| FootnoteDefinition
-					| FootnoteReference
-					| Table
-					| TableCell
-					| TableRow
-					| Yaml // Extensions (front matter)
-					| Toml
-					| Json as NodeType["type"]]?: (
-					node: NodeType,
-					parent?: Parent,
-				) => void;
+				[
+					NodeType in
+						| Blockquote // Nodes
+						| Break
+						| Code
+						| Definition
+						| Emphasis
+						| Heading
+						| Html
+						| Image
+						| ImageReference
+						| InlineCode
+						| Link
+						| LinkReference
+						| List
+						| ListItem
+						| Paragraph
+						| Strong
+						| Text
+						| ThematicBreak
+						| Delete // Extensions (GFM)
+						| FootnoteDefinition
+						| FootnoteReference
+						| Table
+						| TableCell
+						| TableRow
+						| Yaml // Extensions (front matter)
+						| Toml
+						| Json
+						| InlineMath // Extensions (math)
+						| Math as NodeType["type"]
+				]?: (node: NodeType, parent?: Parent) => void;
 			}
 		> {}
 
@@ -259,7 +283,7 @@ export type MarkdownRuleDefinition<
 		LangOptions: MarkdownLanguageOptions;
 		Code: MarkdownSourceCode;
 		Visitor: MarkdownRuleVisitor;
-		Node: Node;
+		Node: MarkdownSyntaxElement;
 	},
 	Options
 >;

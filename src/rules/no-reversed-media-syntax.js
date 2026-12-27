@@ -4,17 +4,12 @@
  */
 
 //-----------------------------------------------------------------------------
-// Imports
-//-----------------------------------------------------------------------------
-
-import { findOffsets } from "../util.js";
-
-//-----------------------------------------------------------------------------
 // Type Definitions
 //-----------------------------------------------------------------------------
 
 /**
- * @import { Node, Paragraph } from "mdast";
+ * @import { Heading, Paragraph, TableCell, FootnoteReference, Html, Image, ImageReference, InlineCode, LinkReference } from "mdast";
+ * @import { InlineMath } from "mdast-util-math";
  * @import { MarkdownRuleDefinition } from "../types.js";
  * @typedef {"reversedSyntax"} NoReversedMediaSyntaxMessageIds
  * @typedef {[]} NoReversedMediaSyntaxOptions
@@ -25,66 +20,27 @@ import { findOffsets } from "../util.js";
 // Helpers
 //-----------------------------------------------------------------------------
 
-/** Matches reversed link/image syntax like (text)[url], ignoring escaped characters like \(text\)[url]. */
+/**
+ * Matches reversed link/image syntax like `(text)[url]`, ignoring escaped characters like `\(text\)[url]`.
+ * The nested group is `\((?:\\[\s\S]|[^()\\])*\)`, not `\([\s\S]*\)`, so that it cannot overlap the
+ * other alternatives. Overlapping alternatives cause catastrophic backtracking.
+ */
 const reversedPattern =
-	/(?<!\\)\(((?:\\.|[^()\\]|\([\s\S]*\))*)\)\[((?:\\.|[^\]\\\n])*)\](?!\()/gu;
-
-/**
- * Checks if a match is within any of the code spans
- * @param {number} matchIndex The index of the match
- * @param {Array<{startOffset: number, endOffset: number}>} codeSpans Array of code span positions
- * @returns {boolean} True if the match is within a code span
- */
-function isInCodeSpan(matchIndex, codeSpans) {
-	return codeSpans.some(
-		span => matchIndex >= span.startOffset && matchIndex < span.endOffset,
-	);
-}
-
-/**
- * Finds all code spans in the paragraph node by traversing its children
- * @param {Paragraph} node The paragraph node to search
- * @returns {Array<{startOffset: number, endOffset: number}>} Array of code span positions
- */
-function findCodeSpans(node) {
-	/** @type {Array<{startOffset: number, endOffset: number}>} */
-	const codeSpans = [];
-
-	/**
-	 * Recursively traverses the AST to find inline code nodes
-	 * @param {Node} currentNode The current node being traversed
-	 * @returns {void}
-	 */
-	function traverse(currentNode) {
-		if (currentNode.type === "inlineCode") {
-			codeSpans.push({
-				startOffset: currentNode.position.start.offset,
-				endOffset: currentNode.position.end.offset,
-			});
-			return;
-		}
-
-		if ("children" in currentNode && Array.isArray(currentNode.children)) {
-			currentNode.children.forEach(traverse);
-		}
-	}
-
-	traverse(node);
-	return codeSpans;
-}
+	/(?<=(?<!\\)(?:\\{2})*)\((?<label>(?:\\.|[^()\\]|\((?:\\[\s\S]|[^()\\])*\))*)\)\[(?<url>(?:\\.|[^\]\\\r\n])*)\](?!\()/gu;
 
 //-----------------------------------------------------------------------------
 // Rule Definition
 //-----------------------------------------------------------------------------
 
-/** @type {NoReversedMediaSyntaxRuleDefinition} */
-export default {
+export default /** @satisfies {NoReversedMediaSyntaxRuleDefinition} */ ({
 	meta: {
 		type: "problem",
+		languages: ["markdown/commonmark", "markdown/gfm"],
 
 		docs: {
 			recommended: true,
 			description: "Disallow reversed link and image syntax",
+			dialects: ["CommonMark", "GFM"],
 			url: "https://github.com/eslint/markdown/blob/main/docs/rules/no-reversed-media-syntax.md",
 		},
 
@@ -97,69 +53,62 @@ export default {
 	},
 
 	create(context) {
+		const { sourceCode } = context;
+
+		/** @type {string[]} */
+		let buffer;
+		/** @type {number} */
+		let nodeStartOffset;
+
 		return {
-			paragraph(node) {
-				const text = context.sourceCode.getText(node);
-				const codeSpans = findCodeSpans(node);
+			"heading, paragraph, tableCell"(
+				/** @type {Heading | Paragraph | TableCell} */ node,
+			) {
+				// Use UTF-16 code units so the buffer stays aligned with source offsets.
+				buffer = sourceCode.getText(node).split("");
+
+				// Store the start offset of the node for later calculations.
+				nodeStartOffset = node.position.start.offset;
+			},
+
+			":matches(heading, paragraph, tableCell) :matches(footnoteReference, html, image, imageReference, inlineCode, linkReference, inlineMath)"(
+				/** @type {FootnoteReference | Html | Image | ImageReference | InlineCode | LinkReference | InlineMath} */ node,
+			) {
+				const [startOffset, endOffset] = sourceCode.getRange(node);
+
+				// Mask the content of `footnoteReference`, `html`, `image`, `imageReference`, `inlineCode`, `linkReference`, and `inlineMath` nodes with whitespaces.
+				for (let i = startOffset; i < endOffset; i++) {
+					buffer[i - nodeStartOffset] = " ";
+				}
+			},
+
+			":matches(heading, paragraph, tableCell):exit"() {
+				const maskedText = buffer.join("");
+
+				/** @type {RegExpExecArray | null} */
 				let match;
 
-				while ((match = reversedPattern.exec(text)) !== null) {
-					const [reversedSyntax, label, url] = match;
-					const matchIndex = match.index;
-					const matchLength = reversedSyntax.length;
+				while ((match = reversedPattern.exec(maskedText)) !== null) {
+					const { label, url } = match.groups;
+					const startOffset = match.index + nodeStartOffset; // Adjust `reversedPattern` match index to the full source code.
+					const endOffset = startOffset + match[0].length;
 
-					if (
-						isInCodeSpan(
-							matchIndex + node.position.start.offset,
-							codeSpans,
-						)
-					) {
-						continue;
-					}
+					const labelStartOffset = startOffset + 1; // Skip "("
+					const labelEndOffset = labelStartOffset + label.length;
 
-					const {
-						lineOffset: startLineOffset,
-						columnOffset: startColumnOffset,
-					} = findOffsets(text, matchIndex);
-					const {
-						lineOffset: endLineOffset,
-						columnOffset: endColumnOffset,
-					} = findOffsets(text, matchIndex + matchLength);
-
-					const baseColumn = 1;
-					const nodeStartLine = node.position.start.line;
-					const nodeStartColumn = node.position.start.column;
-					const startLine = nodeStartLine + startLineOffset;
-					const endLine = nodeStartLine + endLineOffset;
-					const startColumn =
-						(startLine === nodeStartLine
-							? nodeStartColumn
-							: baseColumn) + startColumnOffset;
-					const endColumn =
-						(endLine === nodeStartLine
-							? nodeStartColumn
-							: baseColumn) + endColumnOffset;
+					const urlStartOffset = labelEndOffset + 2; // Skip ")["
+					const urlEndOffset = urlStartOffset + url.length;
 
 					context.report({
 						loc: {
-							start: {
-								line: startLine,
-								column: startColumn,
-							},
-							end: {
-								line: endLine,
-								column: endColumn,
-							},
+							start: sourceCode.getLocFromIndex(startOffset),
+							end: sourceCode.getLocFromIndex(endOffset),
 						},
 						messageId: "reversedSyntax",
 						fix(fixer) {
-							const startOffset =
-								node.position.start.offset + matchIndex;
-							const endOffset = startOffset + matchLength;
-
 							return fixer.replaceTextRange(
 								[startOffset, endOffset],
-								`[${label}](${url})`,
+								`[${sourceCode.text.slice(labelStartOffset, labelEndOffset)}](${sourceCode.text.slice(urlStartOffset, urlEndOffset)})`,
 							);
 						},
 					});
@@ -167,4 +116,4 @@ export default {
 			},
 		};
 	},
-};
+});

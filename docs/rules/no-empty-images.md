@@ -24,7 +24,7 @@ Examples of **incorrect** code for this rule:
 ![Image](#)
 ```
 
-Exmaples of correct code:
+Examples of **correct** code:
 
 ```markdown
 <!-- eslint markdown/no-empty-images: "error" -->
@@ -34,10 +34,14 @@ Exmaples of correct code:
 ![ESLint Logo](https://eslint.org/image.png)
 ```
 
+## Options
+
+This rule has no options.
+
 ## When Not to Use It
 
 If you aren't concerned with empty images, you can safely disable this rule.
 
 ## Prior Art
 
-* [remark-lint-no-empty-url](https://github.com/remarkjs/remark-lint/tree/main/packages/remark-lint-no-empty-url)
+* [remark-lint-no-empty-url](https://github.com/remarkjs/remark-lint/tree/main/packages/remark-lint-no-empty-url#remark-lint-no-empty-url)

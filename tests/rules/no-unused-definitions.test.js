@@ -48,7 +48,7 @@ ruleTester.run("no-unused-definitions", rule, {
 [Mercury]: https://example.com/venus/
 `, // case insensitive
 		`
-[Mercury][mercury]        
+[Mercury][mercury]
 
 [mercury]: https://example.com/mercury/
 [   mercury       ]: https://example.com/venus/
@@ -56,7 +56,7 @@ ruleTester.run("no-unused-definitions", rule, {
 		`
 ![Venus Image][venus]
 
-[venus]: https://example.com/venus.jpg        
+[venus]: https://example.com/venus.jpg
 `, // Image - full
 		`
 ![venus][]
@@ -119,6 +119,124 @@ Mercury[^mercury]
 				},
 			],
 		},
+		{
+			code: "[MERCURY]: https://example.com/mercury/",
+			options: [
+				{
+					allowDefinitions: ["MERCURY"],
+				},
+			],
+		},
+		{
+			code: "[mercury]: https://example.com/mercury/",
+			options: [
+				{
+					allowDefinitions: ["MERCURY"],
+				},
+			],
+		},
+		{
+			code: "[MERCURY]: https://example.com/mercury/",
+			options: [
+				{
+					allowDefinitions: ["mercury"],
+				},
+			],
+		},
+		{
+			code: "[   mercury   ]: https://example.com/mercury/",
+			options: [
+				{
+					allowDefinitions: ["mercury"],
+				},
+			],
+		},
+		{
+			code: "[mercury]: https://example.com/mercury/",
+			options: [
+				{
+					allowDefinitions: ["   mercury   "],
+				},
+			],
+		},
+		{
+			code: "[foo bar]: https://example.com/foo-bar/",
+			options: [
+				{
+					allowDefinitions: ["foo\t\r\nbar"],
+				},
+			],
+		},
+		{
+			code: "[^MERCURY]: Hello, Mercury!",
+			options: [
+				{
+					allowFootnoteDefinitions: ["MERCURY"],
+				},
+			],
+		},
+		{
+			code: "[^mercury]: Hello, Mercury!",
+			options: [
+				{
+					allowFootnoteDefinitions: ["MERCURY"],
+				},
+			],
+		},
+		{
+			code: "[^MERCURY]: Hello, Mercury!",
+			options: [
+				{
+					allowFootnoteDefinitions: ["mercury"],
+				},
+			],
+		},
+		{
+			code: "[^mercury]: Hello, Mercury!",
+			options: [
+				{
+					allowFootnoteDefinitions: ["   mercury   "],
+				},
+			],
+		},
+		{
+			code: "[^mercury]: Hello, Mercury!",
+			options: [
+				{
+					checkFootnoteDefinitions: false,
+				},
+			],
+		},
+		{
+			code: "[^mercury]: Hello, Mercury!",
+			options: [
+				{
+					checkFootnoteDefinitions: true,
+					allowFootnoteDefinitions: ["mercury"],
+				},
+			],
+		},
+		// This test case is skipped when running on Bun
+		...(!process.versions.bun
+			? [
+					{
+						code: "[Grüsse]: https://example.com/",
+						options: [
+							{
+								allowDefinitions: ["GRÜẞE"],
+							},
+						],
+					},
+					{
+						code: "[^Grüsse]: Grüsse",
+						options: [
+							{
+								allowFootnoteDefinitions: ["GRÜẞE"],
+							},
+						],
+					},
+				]
+			: []),
 	],
 
 	invalid: [
@@ -129,11 +247,43 @@ Mercury[^mercury]
 			errors: [
 				{
 					messageId: "unusedDefinition",
-					data: { identifier: "mercury" },
+					data: { identifier: "mercury", label: "mercury" },
 					line: 2,
 					column: 1,
 					endLine: 2,
 					endColumn: 40,
+				},
+			],
+		},
+
+		{
+			code: `
+[Mercury]: https://example.com/mercury/
+`,
+			errors: [
+				{
+					messageId: "unusedDefinition",
+					data: { identifier: "mercury", label: "Mercury" },
+					line: 2,
+					column: 1,
+					endLine: 2,
+					endColumn: 40,
+				},
+			],
+		},
+
+		{
+			code: `
+[  Mercury  ]: https://example.com/mercury/
+`,
+			errors: [
+				{
+					messageId: "unusedDefinition",
+					data: { identifier: "mercury", label: "Mercury" },
+					line: 2,
+					column: 1,
+					endLine: 2,
+					endColumn: 44,
 				},
 			],
 		},
@@ -147,7 +297,7 @@ Mercury[^mercury]
 			errors: [
 				{
 					messageId: "unusedDefinition",
-					data: { identifier: "mercury" },
+					data: { identifier: "mercury", label: "mercury" },
 					line: 2,
 					column: 1,
 					endLine: 2,
@@ -155,7 +305,7 @@ Mercury[^mercury]
 				},
 				{
 					messageId: "unusedDefinition",
-					data: { identifier: "mercury" },
+					data: { identifier: "mercury", label: "mercury" },
 					line: 3,
 					column: 1,
 					endLine: 3,
@@ -163,7 +313,7 @@ Mercury[^mercury]
 				},
 				{
 					messageId: "unusedDefinition",
-					data: { identifier: "mercury" },
+					data: { identifier: "mercury", label: "mercury" },
 					line: 4,
 					column: 1,
 					endLine: 4,
@@ -186,7 +336,7 @@ Mercury[^mercury]
 			errors: [
 				{
 					messageId: "unusedDefinition",
-					data: { identifier: "mercury" },
+					data: { identifier: "mercury", label: "mercury" },
 					line: 2,
 					column: 1,
 					endLine: 2,
@@ -202,7 +352,23 @@ Mercury[^mercury]
 			errors: [
 				{
 					messageId: "unusedFootnoteDefinition",
-					data: { identifier: "mercury" },
+					data: { identifier: "mercury", label: "mercury" },
+					line: 2,
+					column: 1,
+					endLine: 2,
+					endColumn: 28,
+				},
+			],
+		},
+
+		{
+			code: `
+[^Mercury]: Hello, Mercury!
+`,
+			errors: [
+				{
+					messageId: "unusedFootnoteDefinition",
+					data: { identifier: "mercury", label: "Mercury" },
 					line: 2,
 					column: 1,
 					endLine: 2,
@@ -220,7 +386,7 @@ Mercury[^mercury]
 			errors: [
 				{
 					messageId: "unusedFootnoteDefinition",
-					data: { identifier: "mercury" },
+					data: { identifier: "mercury", label: "mercury" },
 					line: 2,
 					column: 1,
 					endLine: 2,
@@ -228,7 +394,7 @@ Mercury[^mercury]
 				},
 				{
 					messageId: "unusedFootnoteDefinition",
-					data: { identifier: "mercury" },
+					data: { identifier: "mercury", label: "mercury" },
 					line: 3,
 					column: 1,
 					endLine: 3,
@@ -236,7 +402,7 @@ Mercury[^mercury]
 				},
 				{
 					messageId: "unusedFootnoteDefinition",
-					data: { identifier: "mercury" },
+					data: { identifier: "mercury", label: "mercury" },
 					line: 4,
 					column: 1,
 					endLine: 4,
@@ -259,7 +425,7 @@ Mercury[^mercury]
 			errors: [
 				{
 					messageId: "unusedFootnoteDefinition",
-					data: { identifier: "mercury" },
+					data: { identifier: "mercury", label: "mercury" },
 					line: 2,
 					column: 1,
 					endLine: 2,
@@ -270,7 +436,29 @@ Mercury[^mercury]
 
 		{
 			code: `
-Hello, [Mercury][mercury]! 
+[^mercury]: Hello, Mercury!
+`,
+			options: [
+				{
+					checkFootnoteDefinitions: true,
+				},
+			],
+
+			errors: [
+				{
+					messageId: "unusedFootnoteDefinition",
+					data: { identifier: "mercury", label: "mercury" },
+					line: 2,
+					column: 1,
+					endLine: 2,
+					endColumn: 28,
+				},
+			],
+		},
+
+		{
+			code: `
+Hello, [Mercury][mercury]!
 I am living on [Earth][earth] and I am going to [Mars][mars].
 
 [mercury]: https://example.com/mercury/
@@ -288,7 +476,7 @@ I am living on [Earth][earth] and I am going to [Mars][mars].
 			errors: [
 				{
 					messageId: "unusedDefinition",
-					data: { identifier: "jupiter" },
+					data: { identifier: "jupiter", label: "jupiter" },
 					line: 11,
 					column: 1,
 					endLine: 11,

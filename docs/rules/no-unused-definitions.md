@@ -21,7 +21,7 @@ Cleaning up unused definitions helps maintain a more organized and intentional d
 >
 > The footnotes are only supported when using `language` mode [`markdown/gfm`](/README.md#languages).
 
-This rule warns about unused reference definitions in Markdown documents. It detects definition entries (e.g., `[reference-id]: http://example.com`) that aren't used by any links, images, or footnotes in the document, and reports them as violations. Please note that this rule doesn't report definition-style comments (e.g., `[//]: # (This is a comment)`) by default.
+This rule warns about unused reference definitions in Markdown documents. It detects definition entries (e.g., `[reference-id]: https://example.com`) that aren't used by any links, images, or footnotes in the document, and reports them as violations. Please note that this rule doesn't report definition-style comments (e.g., `[//]: # (This is a comment)`) by default.
 
 Examples of **incorrect** code:
 
@@ -90,6 +90,16 @@ Mercury[^mercury]
     [^mercury]: Hello, Venus!
     ```
 
+- `checkFootnoteDefinitions: boolean` - When set to `false`, the rule will not report unused footnote definitions. (default: `true`)
+
+    Examples of **correct** code when configured as `"no-unused-definitions": ["error", { checkFootnoteDefinitions: false }]`:
+
+    ```markdown
+    <!-- eslint markdown/no-unused-definitions: ["error", { checkFootnoteDefinitions: false }] -->
+
+    [^mercury]: Hello, Mercury!
+    ```
+
 ## When Not to Use It
 
 You might want to disable this rule if:
@@ -99,5 +109,5 @@ You might want to disable this rule if:
 
 ## Prior Art
 
-- [MD053 - Link and image reference definitions should be needed](https://github.com/DavidAnson/markdownlint/blob/main/doc/md053.md#md053---link-and-image-reference-definitions-should-be-needed)
-- [remark-lint-no-unused-definitions](https://github.com/remarkjs/remark-lint/tree/main/packages/remark-lint-no-unused-definitions#remark-lint-no-unused-definitions)
+* [MD053 - link-image-reference-definitions](https://github.com/DavidAnson/markdownlint/blob/main/doc/md053.md#md053---link-and-image-reference-definitions-should-be-needed)
+* [remark-lint-no-unused-definitions](https://github.com/remarkjs/remark-lint/tree/main/packages/remark-lint-no-unused-definitions#remark-lint-no-unused-definitions)

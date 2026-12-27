@@ -6,23 +6,32 @@ import globals from "globals";
 import eslintConfigESLint from "eslint-config-eslint";
 import eslintPlugin from "eslint-plugin-eslint-plugin";
 import markdown from "./src/index.js";
-import { defineConfig } from "eslint/config";
+import { defineConfig, globalIgnores } from "eslint/config";
+import json from "@eslint/json";
 
 //-----------------------------------------------------------------------------
 // Helpers
 //-----------------------------------------------------------------------------
 
 const eslintPluginRulesRecommendedConfig =
-	eslintPlugin.configs["flat/rules-recommended"];
+	eslintPlugin.configs["rules-recommended"];
 const eslintPluginTestsRecommendedConfig =
-	eslintPlugin.configs["flat/tests-recommended"];
+	eslintPlugin.configs["tests-recommended"];
 
 //-----------------------------------------------------------------------------
 // Configuration
 //-----------------------------------------------------------------------------
 
 export default defineConfig([
-	eslintConfigESLint,
+	globalIgnores(
+		["**/examples/", "coverage/", "dist/", "src/build/", "tests/fixtures/"],
+		"markdown/ignores",
+	),
+
+	...eslintConfigESLint.map(config => ({
+		files: ["**/*.js"],
+		...config,
+	})),
 	{
 		name: "markdown/js",
 		files: ["**/*.js"],
@@ -35,16 +44,6 @@ export default defineConfig([
 		plugins: {
 			markdown,
 		},
-	},
-	{
-		name: "markdown/ignores",
-		ignores: [
-			"**/examples",
-			"**/coverage",
-			"**/tests/fixtures",
-			"dist",
-			"src/build/",
-		],
 	},
 	{
 		name: "markdown/tools",
@@ -82,10 +81,8 @@ export default defineConfig([
 			},
 		},
 		rules: {
-			"lines-around-comment": "off",
 			"n/no-missing-import": "off",
 			"no-var": "off",
-			"padding-line-between-statements": "off",
 			"no-console": "off",
 			"no-alert": "off",
 			"@eslint-community/eslint-comments/require-description": "off",
@@ -97,9 +94,11 @@ export default defineConfig([
 		extends: [eslintPluginRulesRecommendedConfig],
 		rules: {
 			"eslint-plugin/require-meta-schema": "off", // `schema` defaults to []
+			"eslint-plugin/require-meta-schema-description": "off",
+			"eslint-plugin/require-meta-docs-recommended": "error",
 			"eslint-plugin/prefer-placeholders": "error",
 			"eslint-plugin/prefer-replace-text": "error",
-			"eslint-plugin/report-message-format": ["error", "[^a-z].*\\.$"],
+			"eslint-plugin/report-message-format": ["error", "^[^a-z].*\\.$"],
 			"eslint-plugin/require-meta-docs-description": [
 				"error",
 				{ pattern: "^(Enforce|Require|Disallow) .+[^. ]$" },
@@ -132,5 +131,20 @@ export default defineConfig([
 			],
 			"eslint-plugin/test-case-shorthand-strings": "error",
 		},
+	},
+	{
+		name: "json/json",
+		plugins: { json },
+		files: ["**/*.json", ".c8rc"],
+		language: "json/json",
+		extends: ["json/recommended"],
+	},
+	{
+		name: "json/jsonc",
+		plugins: { json },
+		files: ["**/*.jsonc", "**/tsconfig*.json"],
+		language: "json/jsonc",
+		languageOptions: { allowTrailingCommas: true },
+		extends: ["json/recommended"],
 	},
 ]);

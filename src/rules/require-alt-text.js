@@ -7,13 +7,14 @@
 // Imports
 //-----------------------------------------------------------------------------
 
-import { findOffsets } from "../util.js";
+import { stripHtmlComments } from "../util.js";
 
 //-----------------------------------------------------------------------------
 // Type Definitions
 //-----------------------------------------------------------------------------
 
 /**
+ * @import { Image, ImageReference } from "mdast";
  * @import { MarkdownRuleDefinition } from "../types.js";
  * @typedef {"altTextRequired"} RequireAltTextMessageIds
  * @typedef {[]} RequireAltTextOptions
@@ -24,29 +25,26 @@ import { findOffsets } from "../util.js";
 // Helpers
 //-----------------------------------------------------------------------------
 
-const imgTagPattern = /(?<!<!--[\s\S]*?)<img[^>]*>/giu;
-
-/**
- * Creates a regex to match HTML attributes
- * @param {string} name The attribute name to match
- * @returns {RegExp} Regular expression for matching the attribute
- */
-function getHtmlAttributeRe(name) {
-	return new RegExp(`\\s${name}(?:\\s*=\\s*['"]([^'"]*)['"])?`, "iu");
-}
+const imgTagPattern =
+	/<img(?<attributes>(?:\s(?:[^>"']|"[^"]*"|'[^']*')*?)?)\/?>/giu;
+const ariaHiddenTruePattern =
+	/[\s"']aria-hidden\s*=\s*(?:"true"|'true'|true(?=\s|$))/iu;
+const altAttributePattern =
+	/^(?:[^"']|"[^"]*"|'[^']*')*?(?<![=\s])\s+alt(?=[\s=]|$)(?:\s*=\s*['"]([^'"]*)['"])?/iu;
 
 //-----------------------------------------------------------------------------
 // Rule Definition
 //-----------------------------------------------------------------------------
 
-/** @type {RequireAltTextRuleDefinition} */
-export default {
+export default /** @satisfies {RequireAltTextRuleDefinition} */ ({
 	meta: {
 		type: "problem",
+		languages: ["markdown/commonmark", "markdown/gfm"],
 
 		docs: {
 			recommended: true,
 			description: "Require alternative text for images",
+			dialects: ["CommonMark", "GFM"],
 			url: "https://github.com/eslint/markdown/blob/main/docs/rules/require-alt-text.md",
 		},
 
@@ -56,17 +54,12 @@ export default {
 	},
 
 	create(context) {
-		return {
-			image(node) {
-				if (node.alt.trim().length === 0) {
-					context.report({
-						loc: node.position,
-						messageId: "altTextRequired",
-					});
-				}
-			},
+		const { sourceCode } = context;
 
-			imageReference(node) {
+		return {
+			"image, imageReference"(
+				/** @type {Image | ImageReference} */ node,
+			) {
 				if (node.alt.trim().length === 0) {
 					context.report({
 						loc: node.position,
@@ -76,62 +69,34 @@ export default {
 			},
 
 			html(node) {
+				const text = stripHtmlComments(sourceCode.getText(node));
+
+				/** @type {RegExpExecArray | null} */
 				let match;
 
-				while ((match = imgTagPattern.exec(node.value)) !== null) {
+				while ((match = imgTagPattern.exec(text)) !== null) {
 					const imgTag = match[0];
-					const ariaHiddenMatch = imgTag.match(
-						getHtmlAttributeRe("aria-hidden"),
-					);
-					if (
-						ariaHiddenMatch &&
-						ariaHiddenMatch[1].toLowerCase() === "true"
-					) {
+					const { attributes } = match.groups;
+
+					if (ariaHiddenTruePattern.test(attributes)) {
 						continue;
 					}
 
-					const altMatch = imgTag.match(getHtmlAttributeRe("alt"));
+					const altMatch = attributes.match(altAttributePattern);
 					if (
 						!altMatch ||
 						(altMatch[1] &&
 							altMatch[1].trim().length === 0 &&
 							altMatch[1].length > 0)
 					) {
-						const {
-							lineOffset: startLineOffset,
-							columnOffset: startColumnOffset,
-						} = findOffsets(node.value, match.index);
-
-						const {
-							lineOffset: endLineOffset,
-							columnOffset: endColumnOffset,
-						} = findOffsets(
-							node.value,
-							match.index + imgTag.length,
-						);
-
-						const nodeStartLine = node.position.start.line;
-						const nodeStartColumn = node.position.start.column;
-						const startLine = nodeStartLine + startLineOffset;
-						const endLine = nodeStartLine + endLineOffset;
-						const startColumn =
-							(startLine === nodeStartLine
-								? nodeStartColumn
-								: 1) + startColumnOffset;
-						const endColumn =
-							(endLine === nodeStartLine ? nodeStartColumn : 1) +
-							endColumnOffset;
+						const startOffset = // Adjust `imgTagPattern` match indices to the full source code.
+							match.index + node.position.start.offset;
+						const endOffset = startOffset + imgTag.length;
 
 						context.report({
 							loc: {
-								start: {
-									line: startLine,
-									column: startColumn,
-								},
-								end: {
-									line: endLine,
-									column: endColumn,
-								},
+								start: sourceCode.getLocFromIndex(startOffset),
+								end: sourceCode.getLocFromIndex(endOffset),
 							},
 							messageId: "altTextRequired",
 						});
@@ -140,4 +105,4 @@ export default {
 			},
 		};
 	},
-};
+});

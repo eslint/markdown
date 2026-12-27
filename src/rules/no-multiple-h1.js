@@ -7,14 +7,15 @@
 // Imports
 //-----------------------------------------------------------------------------
 
-import { findOffsets, frontmatterHasTitle } from "../util.js";
+import { frontmatterHasTitle, stripHtmlComments } from "../util.js";
 
 //-----------------------------------------------------------------------------
 // Type Definitions
 //-----------------------------------------------------------------------------
 
 /**
- * @import { MarkdownRuleDefinition } from "../types.js";
+ * @import { Yaml } from "mdast";
+ * @import { MarkdownRuleDefinition, Toml, Json } from "../types.js";
  * @typedef {"multipleH1"} NoMultipleH1MessageIds
  * @typedef {[{ frontmatterTitle?: string }]} NoMultipleH1Options
  * @typedef {MarkdownRuleDefinition<{ RuleOptions: NoMultipleH1Options, MessageIds: NoMultipleH1MessageIds }>} NoMultipleH1RuleDefinition
@@ -24,20 +25,21 @@ import { findOffsets, frontmatterHasTitle } from "../util.js";
 // Helpers
 //-----------------------------------------------------------------------------
 
-const h1TagPattern = /(?<!<!--[\s\S]*?)<h1[^>]*>[\s\S]*?<\/h1>/giu;
+const h1TagPattern = /<h1[^>]*>[\s\S]*?<\/h1\s*>/giu;
 
 //-----------------------------------------------------------------------------
 // Rule Definition
 //-----------------------------------------------------------------------------
 
-/** @type {NoMultipleH1RuleDefinition} */
-export default {
+export default /** @satisfies {NoMultipleH1RuleDefinition} */ ({
 	meta: {
 		type: "problem",
+		languages: ["markdown/commonmark", "markdown/gfm"],
 
 		docs: {
 			recommended: true,
 			description: "Disallow multiple H1 headings in the same document",
+			dialects: ["CommonMark", "GFM"],
 			url: "https://github.com/eslint/markdown/blob/main/docs/rules/no-multiple-h1.md",
 		},
 
@@ -66,70 +68,36 @@ export default {
 	},
 
 	create(context) {
+		const { sourceCode } = context;
 		const [{ frontmatterTitle }] = context.options;
 		const titlePattern =
 			frontmatterTitle === "" ? null : new RegExp(frontmatterTitle, "iu");
 		let h1Count = 0;
 
 		return {
-			yaml(node) {
-				if (frontmatterHasTitle(node.value, titlePattern)) {
-					h1Count++;
-				}
-			},
-
-			toml(node) {
-				if (frontmatterHasTitle(node.value, titlePattern)) {
-					h1Count++;
-				}
-			},
-
-			json(node) {
+			"yaml, toml, json"(/** @type {Yaml | Toml | Json} */ node) {
 				if (frontmatterHasTitle(node.value, titlePattern)) {
 					h1Count++;
 				}
 			},
 
 			html(node) {
+				const text = stripHtmlComments(node.value);
+
+				/** @type {RegExpExecArray | null} */
 				let match;
-				while ((match = h1TagPattern.exec(node.value)) !== null) {
+
+				while ((match = h1TagPattern.exec(text)) !== null) {
 					h1Count++;
 					if (h1Count > 1) {
-						const {
-							lineOffset: startLineOffset,
-							columnOffset: startColumnOffset,
-						} = findOffsets(node.value, match.index);
-
-						const {
-							lineOffset: endLineOffset,
-							columnOffset: endColumnOffset,
-						} = findOffsets(
-							node.value,
-							match.index + match[0].length,
-						);
-
-						const nodeStartLine = node.position.start.line;
-						const nodeStartColumn = node.position.start.column;
-						const startLine = nodeStartLine + startLineOffset;
-						const endLine = nodeStartLine + endLineOffset;
-						const startColumn =
-							(startLine === nodeStartLine
-								? nodeStartColumn
-								: 1) + startColumnOffset;
-						const endColumn =
-							(endLine === nodeStartLine ? nodeStartColumn : 1) +
-							endColumnOffset;
+						const startOffset = // Adjust `h1TagPattern` match index to the full source code.
+							match.index + node.position.start.offset;
+						const endOffset = startOffset + match[0].length;
 
 						context.report({
 							loc: {
-								start: {
-									line: startLine,
-									column: startColumn,
-								},
-								end: {
-									line: endLine,
-									column: endColumn,
-								},
+								start: sourceCode.getLocFromIndex(startOffset),
+								end: sourceCode.getLocFromIndex(endOffset),
 							},
 							messageId: "multipleH1",
 						});
@@ -150,4 +118,4 @@ export default {
 			},
 		};
 	},
-};
+});

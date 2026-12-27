@@ -45,6 +45,24 @@ body:
           options:
               - label: I am willing to submit a pull request for this change.
                 required: false
+    - type: markdown
+      attributes:
+          value: Please **do not** open a pull request until this issue has been accepted by the team.
+    - type: checkboxes
+      attributes:
+          label: AI acknowledgment
+          description: Check all that apply.
+          options:
+              - label: AI was not used to generate this issue report.
+                required: false
+              - label: AI was used to translate the content of this issue report.
+                required: false
+              - label: AI was used to understand the codebase.
+                required: false
+              - label: AI was used to generate content for this issue report.
+                required: false
+              - label: A human reviewed this issue report before submission.
+                required: true
     - type: textarea
       attributes:
           label: Additional comments

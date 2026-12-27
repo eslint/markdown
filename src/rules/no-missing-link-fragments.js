@@ -8,13 +8,14 @@
 //-----------------------------------------------------------------------------
 
 import GithubSlugger from "github-slugger";
+import { stripHtmlComments } from "../util.js";
 
 //-----------------------------------------------------------------------------
 // Type Definitions
 //-----------------------------------------------------------------------------
 
 /**
- * @import { Node, Link } from "mdast";
+ * @import { Definition, Link } from "mdast";
  * @import { MarkdownRuleDefinition } from "../types.js";
  * @typedef {"invalidFragment"} NoMissingLinkFragmentsMessageIds
  * @typedef {[{ ignoreCase?: boolean; allowPattern?: string }]} NoMissingLinkFragmentsOptions
@@ -26,50 +27,28 @@ import GithubSlugger from "github-slugger";
 //-----------------------------------------------------------------------------
 
 const githubLineReferencePattern = /^L\d+(?:C\d+)?(?:-L\d+(?:C\d+)?)?$/u;
-const customHeadingIdPattern = /\{#([^}\s]+)\}\s*$/u;
-const htmlCommentPattern = /<!--[\s\S]*?-->/gu;
-const htmlIdNamePattern = /(?<!<)<(?:[^>]+)\s(?:id|name)=["']([^"']+)["']/giu;
-
-/**
- * Checks if the fragment is a valid GitHub line reference
- * @param {string} fragment The fragment to check
- * @returns {boolean} Whether the fragment is a valid GitHub line reference
- */
-function isGitHubLineReference(fragment) {
-	return githubLineReferencePattern.test(fragment);
-}
-
-/**
- * Extracts the text recursively from a node
- * @param {Node} node The node from which to recursively extract text
- * @returns {string} The extracted text
- */
-function extractText(node) {
-	if (node.type === "html") {
-		return "";
-	}
-	if ("value" in node) {
-		return /** @type {string} */ (node.value);
-	}
-	if ("children" in node) {
-		return /** @type {Node[]} */ (node.children).map(extractText).join("");
-	}
-	return "";
-}
+const customHeadingIdPattern = /\{#(?<id>[^}\s]+)\}\s*$/u;
+const htmlHeadingPattern =
+	/<h(?<depth>[1-6])[^>]*>(?<children>[\s\S]*?)<\/h\k<depth>\s*>/giu;
+const htmlIdNamePattern =
+	/(?<!<)<[^>]+\s(?:id|name)\s*=\s*["']?(?<id>[^"'\s>]+)["']?/giu;
+const htmlTagPattern =
+	/<\/?[a-z0-9]+(?:-[a-z0-9]+)*(?:\s(?:[^>"']|"[^"]*"|'[^']*')*)?(?:\/\s*)?>/giu;
 
 //-----------------------------------------------------------------------------
 // Rule Definition
 //-----------------------------------------------------------------------------
 
-/** @type {NoMissingLinkFragmentsRuleDefinition} */
-export default {
+export default /** @satisfies {NoMissingLinkFragmentsRuleDefinition} */ ({
 	meta: {
 		type: "problem",
+		languages: ["markdown/commonmark", "markdown/gfm"],
 
 		docs: {
 			recommended: true,
 			description:
 				"Disallow link fragments that do not reference valid headings",
+			dialects: ["CommonMark", "GFM"],
 			url: "https://github.com/eslint/markdown/blob/main/docs/rules/no-missing-link-fragments.md",
 		},
 
@@ -102,87 +81,90 @@ export default {
 	},
 
 	create(context) {
-		const { allowPattern: allowPatternString, ignoreCase } =
-			context.options[0];
-		const allowPattern = allowPatternString
-			? new RegExp(allowPatternString, "u")
+		const [{ allowPattern, ignoreCase }] = context.options;
+		const allowPatternOrNull = allowPattern
+			? new RegExp(allowPattern, "u")
 			: null;
 
 		const fragmentIds = new Set(["top"]);
 		const slugger = new GithubSlugger();
 
-		/** @type {Array<{node: Link, fragment: string}>} */
-		const linkNodes = [];
+		/** @type {Array<Definition | Link>} */
+		const relevantNodes = [];
+		/** @type {string} */
+		let headingText;
 
 		return {
-			heading(node) {
-				const rawHeadingText = extractText(node);
-				let baseId;
-				const customIdMatch = rawHeadingText.match(
-					customHeadingIdPattern,
-				);
+			heading() {
+				headingText = "";
+			},
 
-				if (customIdMatch) {
-					baseId = customIdMatch[1];
-				} else {
-					const tempSlugger = new GithubSlugger();
-					baseId = tempSlugger.slug(rawHeadingText);
-				}
+			"heading *:not(html)"({ value }) {
+				headingText += value ?? "";
+			},
 
-				const finalId = slugger.slug(baseId);
-				fragmentIds.add(ignoreCase ? finalId.toLowerCase() : finalId);
+			"heading:exit"() {
+				const customIdMatch = headingText.match(customHeadingIdPattern);
+				const id = customIdMatch
+					? customIdMatch.groups.id
+					: headingText;
+
+				fragmentIds.add(slugger.slug(id));
 			},
 
 			html(node) {
-				const htmlText = node.value.trim();
+				// 1. Remove all comments
+				const htmlTextWithoutComments = stripHtmlComments(node.value);
 
-				// First remove all comments
-				const textWithoutComments = htmlText.replace(
-					htmlCommentPattern,
-					"",
-				);
-
-				// Then look for IDs in the remaining text
-				for (const match of textWithoutComments.matchAll(
+				// 2. Then look for IDs in the remaining text
+				for (const match of htmlTextWithoutComments.matchAll(
 					htmlIdNamePattern,
 				)) {
-					const extractedId = match[1];
-					const finalId = slugger.slug(extractedId);
-					fragmentIds.add(
-						ignoreCase ? finalId.toLowerCase() : finalId,
-					);
+					const { id } = match.groups;
+
+					fragmentIds.add(ignoreCase ? id.toLowerCase() : id);
+				}
+
+				// 3. Finally, look for headings in the HTML
+				for (const match of htmlTextWithoutComments.matchAll(
+					htmlHeadingPattern,
+				)) {
+					const { children } = match.groups;
+
+					// Remove any HTML tags within the heading content to get plain text
+					const id = children.replace(htmlTagPattern, "");
+
+					fragmentIds.add(slugger.slug(id));
 				}
 			},
 
-			link(node) {
-				const url = node.url;
-				if (!url || !url.startsWith("#")) {
+			"definition, link"(/** @type {Definition | Link} */ node) {
+				const { url } = node;
+
+				// If `url` is empty, `"#"`, or does not start with `"#"`, skip it.
+				if (url === "" || url === "#" || !url.startsWith("#")) {
 					return;
 				}
 
-				const fragment = url.slice(1);
-				if (!fragment) {
-					return;
-				}
-
-				linkNodes.push({ node, fragment });
+				relevantNodes.push(node);
 			},
 
 			"root:exit"() {
-				for (const { node, fragment } of linkNodes) {
-					let decodedFragment;
+				for (const node of relevantNodes) {
+					const fragment = node.url.slice(1);
+					let decodedFragment = fragment;
+
+					// Decode URI component to handle encoded characters such as `%20`.
 					try {
 						decodedFragment = decodeURIComponent(fragment);
 					} catch {
-						// fallback if not valid encoding
-						decodedFragment = fragment;
+						// If decoding fails due to an invalid URI sequence, use the original fragment.
 					}
 
-					if (allowPattern?.test(decodedFragment)) {
-						continue;
-					}
-
-					if (isGitHubLineReference(decodedFragment)) {
+					if (
+						allowPatternOrNull?.test(decodedFragment) ||
+						githubLineReferencePattern.test(decodedFragment)
+					) {
 						continue;
 					}
 
@@ -201,4 +183,4 @@ export default {
 			},
 		};
 	},
-};
+});

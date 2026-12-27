@@ -4,9 +4,13 @@
     "declaration": true,
     "allowJs": true,
     "checkJs": true,
-    "outDir": "dist/esm",
+    "outDir": "dist",
     "target": "ES2022",
     "moduleResolution": "NodeNext",
-    "module": "NodeNext"
+    "module": "NodeNext",
+    "rootDir": "./src",
+    "strictNullChecks": false,
+    "useUnknownInCatchVariables": false,
+    "types": []
   }
 }

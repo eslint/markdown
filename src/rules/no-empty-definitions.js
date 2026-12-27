@@ -4,6 +4,12 @@
  */
 
 //-----------------------------------------------------------------------------
+// Imports
+//-----------------------------------------------------------------------------
+
+import { htmlCommentPattern, normalizeIdentifier } from "../util.js";
+
+//-----------------------------------------------------------------------------
 // Type Definitions
 //-----------------------------------------------------------------------------
 
@@ -17,8 +23,6 @@
 //-----------------------------------------------------------------------------
 // Helpers
 //-----------------------------------------------------------------------------
-
-const htmlCommentPattern = /<!--[\s\S]*?-->/gu;
 
 /**
  * Checks if a string contains only HTML comments.
@@ -35,21 +39,23 @@ function isOnlyComments(value) {
 // Rule Definition
 //-----------------------------------------------------------------------------
 
-/** @type {NoEmptyDefinitionsRuleDefinition} */
-export default {
+export default /** @satisfies {NoEmptyDefinitionsRuleDefinition} */ ({
 	meta: {
 		type: "problem",
+		languages: ["markdown/commonmark", "markdown/gfm"],
 
 		docs: {
 			recommended: true,
 			description: "Disallow empty definitions",
+			dialects: ["CommonMark", "GFM"],
 			url: "https://github.com/eslint/markdown/blob/main/docs/rules/no-empty-definitions.md",
 		},
 
 		messages: {
-			emptyDefinition: "Unexpected empty definition found.",
+			emptyDefinition:
+				"Unexpected empty definition `{{ identifier }}` (label: `{{ label }}`) found.",
 			emptyFootnoteDefinition:
-				"Unexpected empty footnote definition found.",
+				"Unexpected empty footnote definition `{{ identifier }}` (label: `{{ label }}`) found.",
 		},
 
 		schema: [
@@ -88,9 +94,13 @@ export default {
 	},
 
 	create(context) {
-		const allowDefinitions = new Set(context.options[0].allowDefinitions);
+		const allowDefinitions = new Set(
+			context.options[0].allowDefinitions.map(normalizeIdentifier),
+		);
 		const allowFootnoteDefinitions = new Set(
-			context.options[0].allowFootnoteDefinitions,
+			context.options[0].allowFootnoteDefinitions.map(
+				normalizeIdentifier,
+			),
 		);
 		const [{ checkFootnoteDefinitions }] = context.options;
 
@@ -103,6 +113,10 @@ export default {
 					context.report({
 						loc: node.position,
 						messageId: "emptyDefinition",
+						data: {
+							identifier: node.identifier,
+							label: node.label.trim(),
+						},
 					});
 				}
 			},
@@ -121,9 +135,13 @@ export default {
 					context.report({
 						loc: node.position,
 						messageId: "emptyFootnoteDefinition",
+						data: {
+							identifier: node.identifier,
+							label: node.label,
+						},
 					});
 				}
 			},
 		};
 	},
-};
+});

@@ -2,44 +2,46 @@ on:
     push:
         branches:
             - main
+
 name: release-please
 jobs:
     release-please:
         runs-on: ubuntu-latest
         permissions:
-            contents: write
-            pull-requests: write
+            contents: read
             id-token: write
             models: read
         steps:
-            - uses: googleapis/release-please-action@v4
+            - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5
               id: release
-            - uses: actions/checkout@v4
+              with:
+                  token: ${{ secrets.WORKFLOW_PUSH_BOT_TOKEN }}
+
+            - uses: actions/checkout@v7
               if: ${{ steps.release.outputs.release_created }}
-            - uses: actions/setup-node@v4
+
+            - uses: actions/setup-node@v7
               with:
                   node-version: lts/*
                   registry-url: https://registry.npmjs.org
               if: ${{ steps.release.outputs.release_created }}
+
+              # npm 11.5.1 or later is required so update to latest to be sure
+            - name: Update npm
+              run: npm install -g npm@latest
+              if: ${{ steps.release.outputs.release_created }}
+
             - name: Publish to npm
               run: |
                   npm install
-                  npm run build --if-present
                   npm publish --provenance
-              env:
-                  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-              if: ${{ steps.release.outputs.release_created }}
-            - name: Publish to JSR
-              run: |
-                  npm run build --if-present
-                  npx jsr publish
               if: ${{ steps.release.outputs.release_created }}
 
             # Generates the social media post
             - run: npx @humanwhocodes/social-changelog --org ${{ github.repository_owner }} --repo ${{ github.event.repository.name }} --tag ${{ steps.release.outputs.tag_name }} > social-post.txt
               if: ${{ steps.release.outputs.release_created }}
               env:
-                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
 
             - name: Post release announcement
               run: npx @humanwhocodes/crosspost -t -b -m --discord-webhook --file social-post.txt

@@ -6,15 +6,18 @@ on:
     pull_request:
         branches: [main]
 
+permissions:
+    contents: read
+
 jobs:
     lint:
         name: Lint
         runs-on: ubuntu-latest
         steps:
             - name: Checkout
-              uses: actions/checkout@v4
+              uses: actions/checkout@v7
             - name: Install Node.js
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v7
               with:
                   node-version: lts/*
             - name: Install Packages
@@ -23,15 +26,17 @@ jobs:
                   CI: true
             - name: Lint
               run: npm run lint
+            - name: Lint Files, Dependencies, & Exports
+              run: npm run lint:unused
 
     format:
         name: File Format
         runs-on: ubuntu-latest
         steps:
             - name: Checkout
-              uses: actions/checkout@v4
+              uses: actions/checkout@v7
             - name: Install Node.js
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v7
               with:
                   node-version: lts/*
             - name: Install Packages
@@ -46,57 +51,67 @@ jobs:
         strategy:
             matrix:
                 os: [ubuntu-latest]
-                eslint: [9]
-                node: [24.x, 22.x, 20.x, 18.x, "18.18.0"]
+                eslint: [9.15.0, 9.x, 10.x]
+                node: [26.x, 25.x, 24.x, 22.x, 20.x, "20.19.0"]
                 include:
                     - os: windows-latest
-                      eslint: 9
-                      node: 20
+                      eslint: latest
+                      node: lts/*
                     - os: macOS-latest
-                      eslint: 9
-                      node: 20
+                      eslint: latest
+                      node: lts/*
         runs-on: ${{ matrix.os }}
         steps:
             - name: Checkout
-              uses: actions/checkout@v4
+              uses: actions/checkout@v7
             - name: Install Node.js ${{ matrix.node }}
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v7
               with:
                   node-version: ${{ matrix.node }}
             - name: Install Packages
               run: npm install
               env:
                   CI: true
-            - name: Install ESLint@${{  matrix.eslint  }}
-              run: npm install eslint@${{  matrix.eslint  }}
+            - name: Install ESLint@${{ matrix.eslint }}
+              run: npm install -D eslint@${{ matrix.eslint }} @eslint/js@${{ matrix.eslint }}
             - name: Test
               run: npm run test
+
     test_types:
         name: Test Types
+        strategy:
+            matrix:
+                eslint: [9.39.0, 9.x, 10.x]
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
             - name: Setup Node.js
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v7
               with:
                   node-version: "lts/*"
             - name: Install dependencies
               run: npm install
-            - name: Build
-              run: npm run build
+            - name: Install ESLint v${{ matrix.eslint }}
+              run: npm install -D eslint@${{ matrix.eslint }} @eslint/js@${{ matrix.eslint }}
             - name: Check Types
               run: npm run test:types
-    jsr_test:
-        name: Verify JSR Publish
+            - name: Check Types (TypeScript 5.3)
+              run: npm run test:types:5.3
+            - name: Check Types (TypeScript 5.x)
+              run: npm run test:types:5.x
+            - name: Check Types (TypeScript 7 preview)
+              run: npm run test:types:7.x
+
+    are_the_types_wrong:
+        name: Are the types wrong?
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v4
-            - uses: actions/setup-node@v4
+            - uses: actions/checkout@v7
+            - name: Setup Node.js
+              uses: actions/setup-node@v7
               with:
                   node-version: "lts/*"
             - name: Install Packages
               run: npm install
-            - name: Run --dry-run
-              run: |
-                  npm run build
-                  npm run test:jsr
+            - name: Check validity of type definitions
+              run: npm run lint:types

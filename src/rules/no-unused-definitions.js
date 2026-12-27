@@ -4,6 +4,12 @@
  */
 
 //-----------------------------------------------------------------------------
+// Imports
+//-----------------------------------------------------------------------------
+
+import { normalizeIdentifier } from "../util.js";
+
+//-----------------------------------------------------------------------------
 // Type Definitions
 //-----------------------------------------------------------------------------
 
@@ -11,7 +17,7 @@
  * @import { Definition, FootnoteDefinition } from "mdast";
  * @import { MarkdownRuleDefinition } from "../types.js";
  * @typedef {"unusedDefinition" | "unusedFootnoteDefinition"} NoUnusedDefinitionsMessageIds
- * @typedef {[{ allowDefinitions?: string[], allowFootnoteDefinitions?: string[] }]} NoUnusedDefinitionsOptions
+ * @typedef {[{ allowDefinitions?: string[], allowFootnoteDefinitions?: string[], checkFootnoteDefinitions?: boolean }]} NoUnusedDefinitionsOptions
  * @typedef {MarkdownRuleDefinition<{ RuleOptions: NoUnusedDefinitionsOptions, MessageIds: NoUnusedDefinitionsMessageIds }>} NoUnusedDefinitionsRuleDefinition
  */
 
@@ -19,22 +25,23 @@
 // Rule Definition
 //-----------------------------------------------------------------------------
 
-/** @type {NoUnusedDefinitionsRuleDefinition} */
-export default {
+export default /** @satisfies {NoUnusedDefinitionsRuleDefinition} */ ({
 	meta: {
 		type: "problem",
+		languages: ["markdown/commonmark", "markdown/gfm"],
 
 		docs: {
 			recommended: true,
 			description: "Disallow unused definitions",
+			dialects: ["CommonMark", "GFM"],
 			url: "https://github.com/eslint/markdown/blob/main/docs/rules/no-unused-definitions.md",
 		},
 
 		messages: {
 			unusedDefinition:
-				"Unexpected unused definition `{{ identifier }}` found.",
+				"Unexpected unused definition `{{ identifier }}` (label: `{{ label }}`) found.",
 			unusedFootnoteDefinition:
-				"Unexpected unused footnote definition `{{ identifier }}` found.",
+				"Unexpected unused footnote definition `{{ identifier }}` (label: `{{ label }}`) found.",
 		},
 
 		schema: [
@@ -55,6 +62,9 @@ export default {
 						},
 						uniqueItems: true,
 					},
+					checkFootnoteDefinitions: {
+						type: "boolean",
+					},
 				},
 				additionalProperties: false,
 			},
@@ -64,15 +74,21 @@ export default {
 			{
 				allowDefinitions: ["//"],
 				allowFootnoteDefinitions: [],
+				checkFootnoteDefinitions: true,
 			},
 		],
 	},
 
 	create(context) {
-		const allowDefinitions = new Set(context.options[0]?.allowDefinitions);
-		const allowFootnoteDefinitions = new Set(
-			context.options[0]?.allowFootnoteDefinitions,
+		const allowDefinitions = new Set(
+			context.options[0].allowDefinitions.map(normalizeIdentifier),
 		);
+		const allowFootnoteDefinitions = new Set(
+			context.options[0].allowFootnoteDefinitions.map(
+				normalizeIdentifier,
+			),
+		);
+		const [{ checkFootnoteDefinitions }] = context.options;
 
 		/** @type {Set<string>} Set to track used identifiers */
 		const usedIdentifiers = new Set();
@@ -105,7 +121,10 @@ export default {
 			},
 
 			footnoteDefinition(node) {
-				if (allowFootnoteDefinitions.has(node.identifier)) {
+				if (
+					!checkFootnoteDefinitions ||
+					allowFootnoteDefinitions.has(node.identifier)
+				) {
 					return;
 				}
 
@@ -118,7 +137,10 @@ export default {
 						context.report({
 							node: definition,
 							messageId: "unusedDefinition",
-							data: { identifier: definition.identifier },
+							data: {
+								identifier: definition.identifier,
+								label: definition.label.trim(),
+							},
 						});
 					}
 				}
@@ -132,11 +154,14 @@ export default {
 						context.report({
 							node: footnoteDefinition,
 							messageId: "unusedFootnoteDefinition",
-							data: { identifier: footnoteDefinition.identifier },
+							data: {
+								identifier: footnoteDefinition.identifier,
+								label: footnoteDefinition.label,
+							},
 						});
 					}
 				}
 			},
 		};
 	},
-};
+});

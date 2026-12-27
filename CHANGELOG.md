@@ -1,5 +1,193 @@
 # Changelog
 
+## [9.1.0](https://github.com/eslint/markdown/compare/v9.0.0...v9.1.0) (2026-12-19)
+
+
+### Features
+
+* follow CommonMark tag name syntax in `no-html` ([#770](https://github.com/eslint/markdown/issues/770)) ([4ed9fde](https://github.com/eslint/markdown/commit/4ed9fdef2098ea75dd6acd30221353cb167a4e28))
+
+
+### Bug Fixes
+
+* compare inline image alt text and URLs in `no-duplicate-headings` ([#769](https://github.com/eslint/markdown/issues/769)) ([270e5bb](https://github.com/eslint/markdown/commit/270e5bb3677d4c4f212030ff66b8bb9d1fea9062))
+
+## [9.0.0](https://github.com/eslint/markdown/compare/v8.0.3...v9.0.0) (2026-11-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* remap locations for unused disable directives ([#669](https://github.com/eslint/markdown/issues/669))
+* add `meta.languages` to rules and update `recommended` config ([#664](https://github.com/eslint/markdown/issues/664))
+
+### Features
+
+* add `meta.languages` to rules and update `recommended` config ([#664](https://github.com/eslint/markdown/issues/664)) ([9e4b429](https://github.com/eslint/markdown/commit/9e4b429d06cb2446a546c270fd0b2ab5783f11d7))
+* export `MarkdownSyntaxElement` ([#698](https://github.com/eslint/markdown/issues/698)) ([ee9830a](https://github.com/eslint/markdown/commit/ee9830a0902b15317ed9c11c49b06121fa8f41c2))
+* preserve HTML anchor values in `no-missing-link-fragments` ([#762](https://github.com/eslint/markdown/issues/762)) ([71c97a7](https://github.com/eslint/markdown/commit/71c97a77dee3949835dcb44b0e9f64d9f85c24d7))
+
+
+### Bug Fixes
+
+* add `mdast` type augmentation for TOML and JSON nodes ([#708](https://github.com/eslint/markdown/issues/708)) ([dd42f9e](https://github.com/eslint/markdown/commit/dd42f9e900581c5660d8a4f4794f11d8087c5827))
+* correct optional parameter types in `MarkdownLanguage` ([#763](https://github.com/eslint/markdown/issues/763)) ([6d49cc3](https://github.com/eslint/markdown/commit/6d49cc3c90fcf55ef29ec6fe76778c8785713fcc))
+* correct www autofix in `no-bare-urls` ([#720](https://github.com/eslint/markdown/issues/720)) ([b92e8b5](https://github.com/eslint/markdown/commit/b92e8b5a161cc574338d288920b3c54770bcac2c))
+* escaped parentheses in labels in `no-reversed-media-syntax` ([#752](https://github.com/eslint/markdown/issues/752)) ([502ddd9](https://github.com/eslint/markdown/commit/502ddd93f0ce981bf317921af907b8a6ae0aa4b4))
+* false positives after definitions in `no-missing-label-refs` ([#757](https://github.com/eslint/markdown/issues/757)) ([69d1a2c](https://github.com/eslint/markdown/commit/69d1a2cf921903fc55638168807bd98dc67a0939))
+* handle `symbol` in `validateLanguageOptions` ([#722](https://github.com/eslint/markdown/issues/722)) ([8128f67](https://github.com/eslint/markdown/commit/8128f6733f7de51226e47f3808805253286c76dd))
+* handle empty ATX headings in `no-missing-atx-heading-space` ([#726](https://github.com/eslint/markdown/issues/726)) ([b87c8fb](https://github.com/eslint/markdown/commit/b87c8fb94604b58822f2e00dea4406e1cbc79c14))
+* ignore attribute values for alt in require-alt-text ([#745](https://github.com/eslint/markdown/issues/745)) ([ca38d8e](https://github.com/eslint/markdown/commit/ca38d8e7630e64a3694b99204913bce62ce1699f))
+* mask footnote references in `no-reversed-media-syntax` ([#743](https://github.com/eslint/markdown/issues/743)) ([03bcec5](https://github.com/eslint/markdown/commit/03bcec5a1cec4648120126c061e51b7078fc45f5))
+* prevent ReDoS in `no-reference-like-urls` ([#736](https://github.com/eslint/markdown/issues/736)) ([0b1bd6c](https://github.com/eslint/markdown/commit/0b1bd6c25085da12fa5cc989ecbc95c0eb62e4f6))
+* prevent ReDoS in no-reversed-media-syntax ([#693](https://github.com/eslint/markdown/issues/693)) ([63542f5](https://github.com/eslint/markdown/commit/63542f53151ef6560d2f70bb0b5683542ff319bb))
+* remap locations for unused disable directives ([#669](https://github.com/eslint/markdown/issues/669)) ([dae84f6](https://github.com/eslint/markdown/commit/dae84f62fcd4b17d69d64b48f135e658c44e43af))
+* support unquoted aria-hidden value in require-alt-text ([#719](https://github.com/eslint/markdown/issues/719)) ([c4a148b](https://github.com/eslint/markdown/commit/c4a148bc3c9e6bc2a54a66d06e18a9e77feeca28))
+* update dependency @eslint/plugin-kit to ^0.7.3 ([#730](https://github.com/eslint/markdown/issues/730)) ([186ad3e](https://github.com/eslint/markdown/commit/186ad3ee58982d006e63d3bbe046d69d8ee36e33))
+
+
+### Performance Improvements
+
+* cut no-missing-label-refs time complexity from quadratic to linear ([#758](https://github.com/eslint/markdown/issues/758)) ([d88d12c](https://github.com/eslint/markdown/commit/d88d12c6899c3e00c67d4e774962556860b486b5))
+
+## [8.0.3](https://github.com/eslint/markdown/compare/v8.0.2...v8.0.3) (2026-07-01)
+
+
+### Bug Fixes
+
+* type compatibility issue between Markdown v8 and ESLint v9.39.x ([#648](https://github.com/eslint/markdown/issues/648)) ([3986839](https://github.com/eslint/markdown/commit/3986839466936d73f529ebfd6db6985a1e8c1e77))
+* update dependency @eslint/plugin-kit to ^0.7.2 ([#665](https://github.com/eslint/markdown/issues/665)) ([645b0c3](https://github.com/eslint/markdown/commit/645b0c35b28841e5f37c2d4818a776a393519324))
+
+## [8.0.2](https://github.com/eslint/markdown/compare/v8.0.1...v8.0.2) (2026-05-19)
+
+
+### Bug Fixes
+
+* allow `InlineConfigComment` node to be reported ([#652](https://github.com/eslint/markdown/issues/652)) ([65aaadf](https://github.com/eslint/markdown/commit/65aaadf1e87c6c07b43d591062cbf825be8ca018))
+* update eslint ([#642](https://github.com/eslint/markdown/issues/642)) ([55dc070](https://github.com/eslint/markdown/commit/55dc07006e27adf9e96ae78ff77d13c722d65382))
+* update eslint ([#644](https://github.com/eslint/markdown/issues/644)) ([d09ea4a](https://github.com/eslint/markdown/commit/d09ea4a3f4b84a654270baa85a70040bd3f4e6a9))
+* update TypeScript to v6 and tighten the return type of `getParent` ([#637](https://github.com/eslint/markdown/issues/637)) ([2573a54](https://github.com/eslint/markdown/commit/2573a5494dc68bcc3c579fc905e0e1bde8ea2169))
+
+## [8.0.1](https://github.com/eslint/markdown/compare/v8.0.0...v8.0.1) (2026-03-30)
+
+
+### Bug Fixes
+
+* align no-reversed-media-syntax masking with UTF-16 offsets ([#640](https://github.com/eslint/markdown/issues/640)) ([7111e25](https://github.com/eslint/markdown/commit/7111e25284d8f73b9a7de4d926fb670ea482b5e9))
+
+## [8.0.0](https://github.com/eslint/markdown/compare/v7.5.1...v8.0.0) (2026-03-24)
+
+
+### ⚠ BREAKING CHANGES
+
+* Require Node.js ^20.19.0 || ^22.13.0 || >=24 ([#561](https://github.com/eslint/markdown/issues/561))
+* remove `/types` export ([#564](https://github.com/eslint/markdown/issues/564))
+
+### Features
+
+* add fenced-code-meta rule ([#512](https://github.com/eslint/markdown/issues/512)) ([f30e1c9](https://github.com/eslint/markdown/commit/f30e1c992d12165d2c88f6eec042eea84e2ff948))
+* add option to no-duplicate/unused-definitions rules ([#616](https://github.com/eslint/markdown/issues/616)) ([d189c5e](https://github.com/eslint/markdown/commit/d189c5e2c5ff8d03c3d7e16905a227d5c5e584ac))
+* fix incorrect regex pattern in `no-multiple-h1` ([#624](https://github.com/eslint/markdown/issues/624)) ([e57e398](https://github.com/eslint/markdown/commit/e57e39835f50ec1198f7fadb5e5cd600383fbc6c))
+* fix incorrect regex pattern in `require-alt-text` and `no-html` ([#604](https://github.com/eslint/markdown/issues/604)) ([cd264d0](https://github.com/eslint/markdown/commit/cd264d07d9b271608c6d59365c42a499a595a767))
+* Require Node.js ^20.19.0 || ^22.13.0 || &gt;=24 ([#561](https://github.com/eslint/markdown/issues/561)) ([f6d2a22](https://github.com/eslint/markdown/commit/f6d2a22ae210bcdee9c6487c13bab11c5403eed2))
+* support Math ([#617](https://github.com/eslint/markdown/issues/617)) ([cc03b5f](https://github.com/eslint/markdown/commit/cc03b5fae54337f5de012a41c5af438b281818a1))
+
+
+### Bug Fixes
+
+* false positive triggered by comments in `no-html` ([a2ccff8](https://github.com/eslint/markdown/commit/a2ccff86ba536894fddbcfc89cb8d56567a22ac4))
+* false positive triggered by HTML inside comments in `no-html` ([#592](https://github.com/eslint/markdown/issues/592)) ([a2ccff8](https://github.com/eslint/markdown/commit/a2ccff86ba536894fddbcfc89cb8d56567a22ac4))
+* false positives for inline elements in `no-reversed-media-syntax` ([#597](https://github.com/eslint/markdown/issues/597)) ([8538c10](https://github.com/eslint/markdown/commit/8538c109af89c1cb4e7131f1287fbb4e3267cc96))
+* recognize `Definition` node in `no-missing-link-fragments` ([#603](https://github.com/eslint/markdown/issues/603)) ([9b58e36](https://github.com/eslint/markdown/commit/9b58e36ee78fb327392a8fd4dcb2af69bea518b3))
+* recognize HTML heading in `no-missing-link-fragments` ([#583](https://github.com/eslint/markdown/issues/583)) ([bd9dfa3](https://github.com/eslint/markdown/commit/bd9dfa38fb5af611c018f5ae8d163ff28e936c56))
+* remove `/types` export ([#564](https://github.com/eslint/markdown/issues/564)) ([28eecf6](https://github.com/eslint/markdown/commit/28eecf6f178ecb31e47cc67dbe32c6286aae4dec))
+* update dependency @eslint/plugin-kit to ^0.6.0 ([#584](https://github.com/eslint/markdown/issues/584)) ([be16763](https://github.com/eslint/markdown/commit/be16763a550574febaba2dfa4f7c3ad197c3b83c))
+* update eslint ([#629](https://github.com/eslint/markdown/issues/629)) ([4c75af0](https://github.com/eslint/markdown/commit/4c75af059f27afd4f94ab5e42882bfcead5e0ba4))
+* use types from `@eslint/plugin-kit` and update `@eslint/core` ([#607](https://github.com/eslint/markdown/issues/607)) ([f5d4ce0](https://github.com/eslint/markdown/commit/f5d4ce075e7285019a0be274342dfff769a3aa34))
+
+## [7.5.1](https://github.com/eslint/markdown/compare/v7.5.0...v7.5.1) (2025-11-04)
+
+
+### Bug Fixes
+
+* false positives in `no-reversed-media-syntax` ([#521](https://github.com/eslint/markdown/issues/521)) ([bee20dd](https://github.com/eslint/markdown/commit/bee20ddca67c9fa90645838c353f75168c0ba05c))
+* wrong location reporting in `require-alt-text` ([#574](https://github.com/eslint/markdown/issues/574)) ([bd69254](https://github.com/eslint/markdown/commit/bd692540992241411ee865cf3044a83eee5d7c08))
+
+## [7.5.0](https://github.com/eslint/markdown/compare/v7.4.1...v7.5.0) (2025-10-22)
+
+
+### Features
+
+* handle CR and CRLF in `no-missing-atx-heading-space` ([#555](https://github.com/eslint/markdown/issues/555)) ([a869d98](https://github.com/eslint/markdown/commit/a869d98ba85eecadd3b11c9fafaa07ee9b1f6a62))
+
+## [7.4.1](https://github.com/eslint/markdown/compare/v7.4.0...v7.4.1) (2025-10-20)
+
+
+### Bug Fixes
+
+* handle CR in `MarkdownSourceCode` and Front Matter util ([#554](https://github.com/eslint/markdown/issues/554)) ([d1ad828](https://github.com/eslint/markdown/commit/d1ad8284736b2747c9be8d64c417da11ca0b3eca))
+* handle CR in rules to follow CommonMark spec ([#493](https://github.com/eslint/markdown/issues/493)) ([20e88fe](https://github.com/eslint/markdown/commit/20e88fe739720fe42cf98a906e1da1c9cb5d8114))
+
+## [7.4.0](https://github.com/eslint/markdown/compare/v7.3.0...v7.4.0) (2025-10-06)
+
+
+### Features
+
+* add support for `getLocFromIndex` and `getIndexFromLoc` ([#376](https://github.com/eslint/markdown/issues/376)) ([d634f82](https://github.com/eslint/markdown/commit/d634f820535d68579e62df46a0653ad67d912404))
+* export `MarkdownLanguage` from `index.js` ([#538](https://github.com/eslint/markdown/issues/538)) ([a5d78d5](https://github.com/eslint/markdown/commit/a5d78d5f4f054bb783827ec9d62fd302518572ba))
+
+
+### Bug Fixes
+
+* add `null` check and use `getLocFromIndex` in `require-alt-text` ([#543](https://github.com/eslint/markdown/issues/543)) ([41ae6c8](https://github.com/eslint/markdown/commit/41ae6c850af3e51bde15eeab02ffc1c85a12e539))
+* correct the return type of `applyInlineConfig` ([#548](https://github.com/eslint/markdown/issues/548)) ([d6621a7](https://github.com/eslint/markdown/commit/d6621a744ea601bcaef4a3b74354dca51b1745b7))
+* report locations in `no-multiple-h1` and `require-alt-text` ([#551](https://github.com/eslint/markdown/issues/551)) ([ec30c7d](https://github.com/eslint/markdown/commit/ec30c7d3aed506c13d5a2ac277fbc079427fb0d3))
+* wrong location reporting in `no-invalid-label-refs` ([#545](https://github.com/eslint/markdown/issues/545)) ([e0f7d23](https://github.com/eslint/markdown/commit/e0f7d23a485bc39624b330209c1cb6f904f781c5))
+
+## [7.3.0](https://github.com/eslint/markdown/compare/v7.2.0...v7.3.0) (2025-09-22)
+
+
+### Features
+
+* add allowLabels option to no-missing-label-refs ([#513](https://github.com/eslint/markdown/issues/513)) ([f6d6b76](https://github.com/eslint/markdown/commit/f6d6b767a97f2b648164503b5de0f105a31935d6))
+* add no-reference-like-urls rule ([#433](https://github.com/eslint/markdown/issues/433)) ([65251ec](https://github.com/eslint/markdown/commit/65251ec12b617f62357fe9239b60200973e5d2b7))
+* export types from main entry point ([#520](https://github.com/eslint/markdown/issues/520)) ([915837c](https://github.com/eslint/markdown/commit/915837c6cf72c7ca0c7d7b2f1708698d65e8dc14))
+* fix false positives and negatives for consecutive backslashes ([#490](https://github.com/eslint/markdown/issues/490)) ([3067607](https://github.com/eslint/markdown/commit/3067607753d4ed75b10ca394557c34e502dbacf9))
+
+
+### Bug Fixes
+
+* `exactOptionalPropertyTypes` causes type errors when using plugins ([#524](https://github.com/eslint/markdown/issues/524)) ([15014a4](https://github.com/eslint/markdown/commit/15014a4ad0ec5db1e24ae72a09c1e705c756f006))
+* handle consecutive backslashes in `no-reference-like-urls` ([#523](https://github.com/eslint/markdown/issues/523)) ([762712d](https://github.com/eslint/markdown/commit/762712d699f7962cecadfd906486f681c175ba9a))
+* no-*-definitions rules show original label and identifier ([#515](https://github.com/eslint/markdown/issues/515)) ([f80a9e1](https://github.com/eslint/markdown/commit/f80a9e1d6b505e42491f49fc6ac36eeacd3bdbab))
+* report locations with &lt;CR&gt; linebreaks in `no-reference-like-urls` ([#525](https://github.com/eslint/markdown/issues/525)) ([28723c2](https://github.com/eslint/markdown/commit/28723c2904ccf1450e781dd15473d3ef82fa2502))
+* wrong location reporting in `fenced-code-language` ([#518](https://github.com/eslint/markdown/issues/518)) ([c532194](https://github.com/eslint/markdown/commit/c532194e1c7e0fab4bb9fc9d683fc61d5a1a91c5))
+
+## [7.2.0](https://github.com/eslint/markdown/compare/v7.1.0...v7.2.0) (2025-08-22)
+
+
+### Features
+
+* add allowedIgnoreCase option to no-html ([#500](https://github.com/eslint/markdown/issues/500)) ([06ac53d](https://github.com/eslint/markdown/commit/06ac53d050f0b4e0a407d427790d85db4a1f0462))
+* add checkClosedHeadings option to no-missing-atx-heading-space ([#452](https://github.com/eslint/markdown/issues/452)) ([a9675aa](https://github.com/eslint/markdown/commit/a9675aa81e8bf79f2e865f433b961a201f82eac1))
+* add frontmatterTitle option to heading-increment ([#454](https://github.com/eslint/markdown/issues/454)) ([614ef3e](https://github.com/eslint/markdown/commit/614ef3e0bf539655170f202467119fbbbf8963f6))
+* add no-space-in-emphasis rule ([#403](https://github.com/eslint/markdown/issues/403)) ([e4b8de4](https://github.com/eslint/markdown/commit/e4b8de4494820b5a61beec6564cb4c5f9d72cede))
+* Expose identifiers in messages for no-duplicate-definitions ([#506](https://github.com/eslint/markdown/issues/506)) ([9f54c1b](https://github.com/eslint/markdown/commit/9f54c1b65549b584cbad686f5d488d803a4e3540))
+* expose identifiers in messages for no-empty-definitions ([#507](https://github.com/eslint/markdown/issues/507)) ([738f366](https://github.com/eslint/markdown/commit/738f3660e8f3df250028963547aad840a3145e20))
+* verify identifier data in no-empty-definitions ([#499](https://github.com/eslint/markdown/issues/499)) ([738f366](https://github.com/eslint/markdown/commit/738f3660e8f3df250028963547aad840a3145e20))
+
+
+### Bug Fixes
+
+* allow any type for `meta.docs.recommended` in custom rules ([#502](https://github.com/eslint/markdown/issues/502)) ([604a4b9](https://github.com/eslint/markdown/commit/604a4b97771c3c1c4b45b9999c18dc52bcd8b332))
+* detect errors after comments in no-multiple-h1 and require-alt-text ([#468](https://github.com/eslint/markdown/issues/468)) ([c9de444](https://github.com/eslint/markdown/commit/c9de44424f38d01ecc5a71e95558d2512f8a58ca))
+* false negatives and positives in `no-reversed-media-syntax` ([#473](https://github.com/eslint/markdown/issues/473)) ([c7a4d64](https://github.com/eslint/markdown/commit/c7a4d648a0ae810a55acd4f0b78bd57e8145a513))
+* fenced-code-language highlights only relevant parts ([#487](https://github.com/eslint/markdown/issues/487)) ([bb48ae2](https://github.com/eslint/markdown/commit/bb48ae2592240e53a35cd705691636b2ceeefd12))
+* handle multiline setext headings in `no-duplicate-headings` ([#469](https://github.com/eslint/markdown/issues/469)) ([99beea6](https://github.com/eslint/markdown/commit/99beea674271a5a98ba889fd00d96c3ad282f7e3))
+* improve HTML id/name regex for unquoted values and spaces ([#480](https://github.com/eslint/markdown/issues/480)) ([6c35261](https://github.com/eslint/markdown/commit/6c35261bb1ed925b43537a40909b04225668d5cf))
+* improve no-html rule's tag location reporting ([#491](https://github.com/eslint/markdown/issues/491)) ([5e6e94e](https://github.com/eslint/markdown/commit/5e6e94e0fc030ca4987f0f8067e78a3ec93f65a9))
+* make `meta` property optional in `Block` type ([#461](https://github.com/eslint/markdown/issues/461)) ([15c93a6](https://github.com/eslint/markdown/commit/15c93a69b970db3bac145ad0be80d32dfd9f4285))
+* normalize definition identifiers in no-*-definitions rules ([#488](https://github.com/eslint/markdown/issues/488)) ([b248383](https://github.com/eslint/markdown/commit/b24838360407dd32ceacc9fa8af8a926ce9f7144))
+
 ## [7.1.0](https://github.com/eslint/markdown/compare/v7.0.0...v7.1.0) (2025-07-22)
 
 

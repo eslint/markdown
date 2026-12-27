@@ -76,10 +76,11 @@ Examples of **incorrect** code when configured as `"table-column-count": ["error
 | 4     | 5     |
 ```
 
-## When Not To Use It
+## When Not to Use It
 
 If you intentionally create Markdown tables where data rows are expected to contain more cells than the header, and you have a specific (perhaps non-standard) processing or rendering pipeline that handles this scenario correctly, you might choose to disable this rule. However, adhering to this rule is recommended for typical GFM rendering and data consistency.
 
 ## Prior Art
 
-* [MD056 - table-column-count](https://github.com/DavidAnson/markdownlint/blob/main/doc/Rules.md#md056---table-column-count)
+* [MD056 - table-column-count](https://github.com/DavidAnson/markdownlint/blob/main/doc/md056.md#md056---table-column-count)
+* [remark-lint-no-hidden-table-cell](https://github.com/remarkjs/remark-lint/tree/main/packages/remark-lint-no-hidden-table-cell#remark-lint-no-hidden-table-cell)
