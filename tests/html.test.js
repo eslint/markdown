@@ -127,12 +127,30 @@ describe("html", () => {
 					["close", "script"],
 				]);
 			});
+
+			it("should skip processing instructions, declarations and CDATA", () => {
+				const instruction = '<?php echo "<img>"; ?>';
+				const declaration = '<!ENTITY sample "a > <img>">';
+				const cdata = "<![CDATA[<b><!-- note --></b>]]>";
+				const input = `<!DOCTYPE html>A${instruction}B${declaration}C${cdata}D`;
+				const texts = [];
+
+				scanHtml(input, {
+					onOpenTag: assert.fail,
+					onCloseTag: assert.fail,
+					onComment: assert.fail,
+					onText(start, end) {
+						texts.push(input.slice(start, end));
+					},
+				});
+
+				assert.deepStrictEqual(texts, ["A", "B", "C", "D"]);
+			});
 		});
 
 		describe("reconstruct HTML", () => {
 			it("should reconstruct the original HTML from event ranges", () => {
-				const input =
-					'<!DOCTYPE html>\r\n<p title="a > b">Hello<!-- note --></p>!';
+				const input = '<p title="a > b">Hello\r\n<!-- note --></p>!';
 				let output = "";
 
 				/**
@@ -155,7 +173,6 @@ describe("html", () => {
 					},
 					onText: append,
 					onComment: append,
-					onDoctype: append,
 				});
 
 				assert.strictEqual(input, output);

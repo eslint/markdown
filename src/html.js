@@ -12,8 +12,7 @@
  *     onOpenTag?: (name: string, attributes: string, start: number, end: number, selfClosing: boolean) => void,
  *     onCloseTag?: (name: string, start: number, end: number) => void,
  *     onText?: (start: number, end: number) => void,
- *     onComment?: (start: number, end: number) => void,
- *     onDoctype?: (start: number, end: number) => void
+ *     onComment?: (start: number, end: number) => void
  * }} Handlers
  */
 
@@ -25,8 +24,14 @@ const whitespace = " \t\n\r\f";
 const attributeDelimiters = `${whitespace}"'<>/=`;
 const letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const tagNameChars = `${letters}0123456789-:`;
+/** @see https://spec.commonmark.org/0.31.2/#html-blocks */
 const commentStart = "<!--";
+/** @see https://spec.commonmark.org/0.31.2/#html-blocks */
 const commentEnd = "-->";
+/** @see https://spec.commonmark.org/0.31.2/#html-blocks */
+const cdataStart = "<![CDATA[";
+/** @see https://spec.commonmark.org/0.31.2/#html-blocks */
+const cdataEnd = "]]>";
 const rawTags = new Set(["script", "style"]);
 const voidTags = new Set([
 	"area",
@@ -124,12 +129,8 @@ export function parseAttrs(input) {
 }
 
 /**
- * Scan an HTML fragment synchronously in source order. Each [start, end) range
- * includes the markup delimiters. Tag names retain their case and attributes
- * are passed as a raw string for optional parsing with `parseAttrs`.
- * The `selfClosing` flag indicates whether the tag ends in `/>`, regardless
- * of whether the element is void.
  * A lightweight, event-driven HTML scanner inspired by recursive descent parsing.
+ * Ranges include `start` and exclude `end`.
  * @param {string} input The HTML fragment.
  * @param {Handlers} handlers Callbacks for the events of interest.
  * @returns {void}
@@ -140,14 +141,30 @@ export function scanHtml(input, handlers) {
 	let cursor = 0;
 
 	/**
-	 * Emit any pending text before the given offset.
-	 * @param {number} end The exclusive end offset.
-	 * @returns {void}
+	 * Emit pending text and advance past any intervening markup.
+	 * @param {number} end The exclusive end offset of the pending text.
+	 * @param {number} [nextStart=end] The start of the next text range.
+	 * @returns {number} The offset at which to resume scanning.
 	 */
-	function emitText(end) {
+	function flushText(end, nextStart = end) {
 		if (textStart < end) {
 			handlers.onText?.(textStart, end);
 		}
+		textStart = nextStart;
+
+		return nextStart;
+	}
+
+	/**
+	 * Skip through a delimiter or the end of the input.
+	 * @param {number} start The offset at which to start searching.
+	 * @param {string} delimiter The closing delimiter.
+	 * @returns {number} The offset after the delimiter or the input length.
+	 */
+	function skipUntil(start, delimiter) {
+		const close = input.indexOf(delimiter, start);
+
+		return close === -1 ? input.length : close + delimiter.length;
 	}
 
 	/**
@@ -170,30 +187,29 @@ export function scanHtml(input, handlers) {
 	}
 
 	/**
-	 * Skip attributes, including quoted values, after a tag name.
-	 * @param {number} start The offset after the name.
+	 * Find an unquoted closing angle bracket.
+	 * @param {number} start The offset after the tag name or declaration opener.
+	 * @param {boolean} [declaration] Whether to allow a literal `<` inside a declaration.
 	 * @returns {number} The index of `>` or the offset to resume at for invalid markup.
 	 */
-	function scanTagEnd(start) {
+	function scanTagEnd(start, declaration = false) {
 		if (input.startsWith("/>", start)) {
 			return start + 1;
 		}
-		if (!whitespace.includes(input[start])) {
+		if (!declaration && !whitespace.includes(input[start])) {
 			return start;
 		}
 
 		let i = start;
 
-		while (i < input.length && input[i] !== ">" && input[i] !== "<") {
+		while (i < input.length && input[i] !== ">") {
+			if (!declaration && input[i] === "<") {
+				break;
+			}
 			const char = input[i++];
 
 			if (char === '"' || char === "'") {
-				const close = input.indexOf(char, i);
-
-				if (close === -1) {
-					return input.length;
-				}
-				i = close + 1;
+				i = skipUntil(i, char);
 			}
 		}
 
@@ -206,40 +222,10 @@ export function scanHtml(input, handlers) {
 	 * @returns {number} The offset after the comment.
 	 */
 	function scanComment(start) {
-		const close = input.indexOf(commentEnd, start + commentStart.length);
-		const end = close === -1 ? input.length : close + commentEnd.length;
+		const end = skipUntil(start + commentStart.length, commentEnd);
 
-		emitText(start);
+		flushText(start, end);
 		handlers.onComment?.(start, end);
-		textStart = end;
-
-		return end;
-	}
-
-	/**
-	 * Scan a doctype declaration.
-	 * @param {number} start The offset of the opening angle bracket.
-	 * @returns {number} The offset at which to resume scanning.
-	 */
-	function scanDoctype(start) {
-		const nameStart = start + 2;
-		const nameEnd = scanTagName(nameStart);
-
-		if (input.slice(nameStart, nameEnd).toLowerCase() !== "doctype") {
-			return nameEnd;
-		}
-
-		const close = scanTagEnd(nameEnd);
-
-		if (input[close] !== ">") {
-			return close;
-		}
-
-		const end = close + 1;
-
-		emitText(start);
-		handlers.onDoctype?.(start, end);
-		textStart = end;
 
 		return end;
 	}
@@ -266,10 +252,9 @@ export function scanHtml(input, handlers) {
 
 		const end = close + 1;
 
-		emitText(start);
+		flushText(start, end);
 		rawTag = "";
 		handlers.onCloseTag?.(name, start, end);
-		textStart = end;
 
 		return end;
 	}
@@ -299,7 +284,7 @@ export function scanHtml(input, handlers) {
 		const selfClosing = input[close - 1] === "/";
 		const attributesEnd = selfClosing ? close - 1 : close;
 
-		emitText(start);
+		flushText(start, end);
 		if (!selfClosing && rawTags.has(lowerName)) {
 			rawTag = lowerName;
 		}
@@ -310,7 +295,6 @@ export function scanHtml(input, handlers) {
 			end,
 			selfClosing,
 		);
-		textStart = end;
 
 		return end;
 	}
@@ -324,9 +308,24 @@ export function scanHtml(input, handlers) {
 		// Lookahead to determine the type of markup based on the character following '<'.
 		switch (input[start + 1]) {
 			case "!":
-				return input.startsWith(commentStart, start)
-					? scanComment(start)
-					: scanDoctype(start);
+				if (input.startsWith(commentStart, start)) {
+					return scanComment(start);
+				}
+				if (input.startsWith(cdataStart, start)) {
+					return flushText(
+						start,
+						skipUntil(start + cdataStart.length, cdataEnd),
+					);
+				}
+				if (letters.includes(input[start + 2])) {
+					return flushText(
+						start,
+						Math.min(scanTagEnd(start + 2, true) + 1, input.length),
+					);
+				}
+				return start + 2;
+			case "?":
+				return flushText(start, skipUntil(start + 2, "?>"));
 			case "/":
 				return scanCloseTag(start);
 			default:
@@ -344,5 +343,5 @@ export function scanHtml(input, handlers) {
 		cursor = scanMarkup(start);
 	}
 
-	emitText(input.length);
+	flushText(input.length);
 }
