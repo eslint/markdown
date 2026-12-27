@@ -90,8 +90,8 @@ const VOID_TAGS = new Set([
 const RAW_TAGS = new Set(["script", "style"]);
 
 const DOM_PARSER_RE =
-	/(?:<(\/?)([a-zA-Z][a-zA-Z0-9:-]*)(?:\s([^>]*?))?((?:\s*\/)?)>|(<!--)([\s\S]*?)(-->)|(<!)([\s\S]*?)(>))/gmu;
-const ATTR_KEY_IDENTIFIER_RE = /[@.a-z0-9_:-]/iu;
+	/<(\/?)([a-zA-Z][a-zA-Z0-9:-]*)(?:\s([^>]*?))?(\/?)>|(<!--)([\s\S]*?)(-->)|(<!)([\s\S]*?)(>)/gu;
+const ATTR_KEY_IDENTIFIER_RE = /[@.\w:-]/iu;
 
 //-----------------------------------------------------------------------------
 // Helpers: Functions
@@ -218,7 +218,7 @@ export function parseAttrs(str) {
  * @param {Record<string, string>} attributes The attributes to stringify.
  * @returns {string} The stringified attributes.
  */
-export function stringifyAttrs(attributes) {
+function stringifyAttrs(attributes) {
 	let attrStr = "";
 
 	for (const [key, value] of Object.entries(attributes)) {
@@ -279,7 +279,7 @@ export function parse(input) {
 	 * @returns {void}
 	 */
 	function commitTextNode() {
-		// eslint-disable-next-line unicorn/prefer-string-slice, no-restricted-properties -- TODO
+		// eslint-disable-next-line unicorn/prefer-string-slice -- TODO
 		text = str.substring(
 			lastIndex,
 			DOM_PARSER_RE.lastIndex - token[0].length,
@@ -399,7 +399,7 @@ export function parse(input) {
 					start: DOM_PARSER_RE.lastIndex - token[0].length,
 					end: DOM_PARSER_RE.lastIndex,
 				});
-				// eslint-disable-next-line unicorn/prefer-string-slice, no-restricted-properties -- TODO
+				// eslint-disable-next-line unicorn/prefer-string-slice -- TODO
 				text = str.substring(tag.loc[0].end, tag.loc[1].start);
 				if (tag.children.length === 0) {
 					tag.children.push({
