@@ -1,8 +1,3 @@
-/**
- * @fileoverview Additional types for this package.
- * @author Nicholas C. Zakas
- */
-
 //------------------------------------------------------------------------------
 // Imports
 //------------------------------------------------------------------------------
@@ -79,69 +74,7 @@ export interface BlockBase {
 export type Block = Code & BlockBase;
 
 //------------------------------------------------------------------------------
-// Exports: HTML
-//------------------------------------------------------------------------------
-
-export type HtmlNode =
-	| HtmlDocumentNode
-	| HtmlElementNode
-	| HtmlTextNode
-	| HtmlCommentNode
-	| HtmlDoctypeNode;
-
-export type HtmlNodeType =
-	| HtmlDocumentNode["type"]
-	| HtmlElementNode["type"]
-	| HtmlTextNode["type"]
-	| HtmlCommentNode["type"]
-	| HtmlDoctypeNode["type"];
-
-export interface HtmlLocation {
-	start: number;
-	end: number;
-}
-
-interface HtmlBaseNode {
-	type: HtmlNodeType;
-	loc: [HtmlLocation, HtmlLocation];
-	parent: HtmlNode;
-	[key: string]: any;
-}
-
-export interface HtmlLiteralNode extends HtmlBaseNode {
-	value: string;
-}
-
-export interface HtmlParentNode extends HtmlBaseNode {
-	children: HtmlNode[];
-}
-
-export interface HtmlDocumentNode extends Omit<HtmlParentNode, "parent"> {
-	type: "document";
-	attributes: Record<string, string>;
-	parent: undefined;
-}
-
-export interface HtmlElementNode extends HtmlParentNode {
-	type: "element";
-	name: string;
-	attributes: Record<string, string>;
-}
-
-export interface HtmlTextNode extends HtmlLiteralNode {
-	type: "text";
-}
-
-export interface HtmlCommentNode extends HtmlLiteralNode {
-	type: "comment";
-}
-
-export interface HtmlDoctypeNode extends HtmlLiteralNode {
-	type: "doctype";
-}
-
-//------------------------------------------------------------------------------
-// Exports: Front Matter
+// Exports: Nodes
 //------------------------------------------------------------------------------
 
 /**
@@ -227,10 +160,6 @@ export type MarkdownLanguageContext = LanguageContext<MarkdownLanguageOptions>;
  * A Markdown syntax element, including nodes and comments.
  */
 export type MarkdownSyntaxElement = Node | InlineConfigComment;
-
-//------------------------------------------------------------------------------
-// Exports: Markdown Rule Definition
-//------------------------------------------------------------------------------
 
 export interface MarkdownRuleVisitor
 	extends

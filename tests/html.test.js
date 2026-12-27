@@ -1,56 +1,6 @@
 /**
- * @fileoverview Tests for the html.js
- * @author Json Miller, Nate Moore, 루밀LuMir(lumirlumir)
- * @license MIT
- *
- * ---
- *
- * Portions of this code were borrowed from `ultrahtml` - https://github.com/natemoo-re/ultrahtml
- *
- * MIT License Copyright (c) 2022 Nate Moore
- *
- * Permission is hereby granted, free of
- * charge, to any person obtaining a copy of this software and associated
- * documentation files (the "Software"), to deal in the Software without
- * restriction, including without limitation the rights to use, copy, modify, merge,
- * publish, distribute, sublicense, and/or sell copies of the Software, and to
- * permit persons to whom the Software is furnished to do so, subject to the
- * following conditions:
- * The above copyright notice and this permission notice
- * (including the next paragraph) shall be included in all copies or substantial
- * portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
- * ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
- * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
- * EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR
- * OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
- * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
- * THE SOFTWARE.
- *
- * ---
- *
- * Portions of this code were borrowed from `htmlParser` - https://github.com/developit/htmlParser
- *
- * The MIT License (MIT) Copyright (c) 2013 Jason Miller
- *
- * Permission is hereby granted, free of
- * charge, to any person obtaining a copy of this software and associated
- * documentation files (the "Software"), to deal in the Software without
- * restriction, including without limitation the rights to use, copy, modify, merge,
- * publish, distribute, sublicense, and/or sell copies of the Software, and to
- * permit persons to whom the Software is furnished to do so, subject to the
- * following conditions:
- * The above copyright notice and this permission notice
- * shall be included in all copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
- * ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
- * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
- * EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR
- * OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
- * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
- * THE SOFTWARE.
+ * @fileoverview Tests for html.js
+ * @author lumir(lumirlumir)
  */
 
 //-----------------------------------------------------------------------------
@@ -58,19 +8,123 @@
 //-----------------------------------------------------------------------------
 
 import assert from "node:assert";
-import {
-	parseAttrs,
-	parse,
-	walk,
-	render,
-	querySelectorAll,
-} from "../src/html.js";
+import { isVoidElement, parseAttrs, scanHtml } from "../src/html.js";
 
 //-----------------------------------------------------------------------------
 // Tests
 //-----------------------------------------------------------------------------
 
 describe("html", () => {
+	describe("isVoidElement()", () => {
+		it("should return `true` for void elements like `<br>`", () => {
+			assert.strictEqual(isVoidElement("br"), true);
+		});
+
+		it("should return `false` for non-void elements like `<div>`", () => {
+			assert.strictEqual(isVoidElement("div"), false);
+		});
+	});
+
+	describe("parseAttrs()", () => {
+		it("should keep the last value for duplicate attribute names", () => {
+			const attrs = parseAttrs('ID="first" disabled id=last');
+
+			assert.deepStrictEqual(attrs, { id: "last", disabled: "" });
+		});
+
+		it("should preserve `__proto__` as an own property", () => {
+			const attrs = parseAttrs('__proto__="value"');
+
+			assert.deepStrictEqual(attrs, { ["__proto__"]: "value" });
+		});
+	});
+
+	describe("scanHtml()", () => {
+		describe("onOpenTag()", () => {
+			it("should use zero-based offsets with an exclusive end", () => {
+				let range;
+
+				scanHtml("<br>", {
+					onOpenTag(_name, _attributes, start, end) {
+						range = [start, end];
+					},
+				});
+
+				assert.deepStrictEqual(range, [0, 4]);
+			});
+
+			it("should report `selfClosing` as `false` for `<br>`", () => {
+				let selfClosing;
+
+				scanHtml("<br>", {
+					onOpenTag(_name, _attributes, _start, _end, isSelfClosing) {
+						selfClosing = isSelfClosing;
+					},
+				});
+
+				assert.strictEqual(selfClosing, false);
+			});
+
+			it("should report `selfClosing` as `true` for `<br />`", () => {
+				let selfClosing;
+
+				scanHtml("<br />", {
+					onOpenTag(_name, _attributes, _start, _end, isSelfClosing) {
+						selfClosing = isSelfClosing;
+					},
+				});
+
+				assert.strictEqual(selfClosing, true);
+			});
+
+			it("should report `selfClosing` as `true` for `<custom-element/>`", () => {
+				let selfClosing;
+
+				scanHtml("<custom-element/>", {
+					onOpenTag(_name, _attributes, _start, _end, isSelfClosing) {
+						selfClosing = isSelfClosing;
+					},
+				});
+
+				assert.strictEqual(selfClosing, true);
+			});
+		});
+
+		describe("reconstruct HTML", () => {
+			it("should reconstruct the original HTML from event ranges", () => {
+				const input =
+					'<!DOCTYPE html>\r\n<p title="a > b">Hello<!-- note --></p>!';
+				let output = "";
+
+				/**
+				 * Append the next contiguous range of the input.
+				 * @param {number} start The start offset.
+				 * @param {number} end The exclusive end offset.
+				 * @returns {void}
+				 */
+				function append(start, end) {
+					assert.strictEqual(start, output.length);
+					output += input.slice(start, end);
+				}
+
+				scanHtml(input, {
+					onOpenTag(_name, _attributes, start, end) {
+						append(start, end);
+					},
+					onCloseTag(_name, start, end) {
+						append(start, end);
+					},
+					onText: append,
+					onComment: append,
+					onDoctype: append,
+				});
+
+				assert.strictEqual(input, output);
+			});
+		});
+	});
+
+	/*
 	it("sanity", () => {
 		assert.strictEqual(typeof parseAttrs, "function");
 		assert.strictEqual(typeof parse, "function");
@@ -428,7 +482,6 @@ more&quot;"></div>`);
 			});
 		});
 
-		/*
 
 		describe("id selector", () => {
 			it("id", async () => {
@@ -437,7 +490,7 @@ more&quot;"></div>`);
 				expect(output).toEqual(input);
 			});
 		});
-
-		*/
 	});
+
+    */
 });
