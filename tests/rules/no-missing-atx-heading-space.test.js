@@ -16,18 +16,11 @@ import dedent from "dedent";
 // Tests
 //------------------------------------------------------------------------------
 
-const gfmRuleTester = new RuleTester({
+const ruleTester = new RuleTester({
 	plugins: {
 		markdown,
 	},
 	language: "markdown/gfm",
-});
-
-const commonmarkRuleTester = new RuleTester({
-	plugins: {
-		markdown,
-	},
-	language: "markdown/commonmark",
 });
 
 //------------------------------------------------------------------------------
@@ -263,24 +256,34 @@ const validHeadings = [
 
 	// 16. Multiline inline syntax and closed heading URLs containing hash symbols
 	dedent`Use \`foo
-	#bar\` or [link
-	#baz](https://example.com) or text <!-- comment
+	#bar\`.`,
+	dedent`Use [link
+	#baz](https://example.com).`,
+	dedent`Use <!-- comment
 	#qux -->.`,
-	"Use `foo\r\n#bar` or [link\r\n#baz](https://example.com) or text <!-- comment\r\n#qux -->.",
+	"Use `foo\r\n#bar`.",
+	"Use [link\r\n#baz](https://example.com).",
+	"Use <!-- comment\r\n#qux -->.",
 	dedent`See [link](https://example.com "title
-	#not-heading") and ![alt
+	#not-heading").`,
+	dedent`See ![alt
 	#not-heading](https://example.com/img.png).`,
 	dedent`See [link
-	#not-heading][ref] and ![alt
+	#not-heading][ref].
+
+	[ref]: https://example.com`,
+	dedent`See ![alt
 	#not-heading][img].
 
-	[ref]: https://example.com
 	[img]: https://example.com/img.png`,
 	dedent`Text <a title="foo
 	#bar">link</a>.`,
 	dedent`Use *foo
-	#bar* or **foo
+	#bar*.`,
+	dedent`Use **foo
 	#baz**.`,
+	dedent`Use ~~foo
+	#qux~~.`,
 	{
 		code: dedent`Math $a +
 		#b$ here.`,
@@ -288,6 +291,15 @@ const validHeadings = [
 	},
 	{
 		code: "# Heading <https://example.com/#>",
+		options: [{ checkClosedHeadings: true }],
+	},
+	{
+		code: "# Heading <https://example.com/#>",
+		language: "markdown/commonmark",
+		options: [{ checkClosedHeadings: true }],
+	},
+	{
+		code: "# Heading https://example.com/#",
 		options: [{ checkClosedHeadings: true }],
 	},
 	"See [https://example.com/#]",
@@ -1254,20 +1266,36 @@ const invalidTests = [
 	},
 	{
 		code: dedent`Use \`foo
-		#bar\` and <!-- comment
-		#baz -->
+		#bar\`
 		#Heading`,
 		output: dedent`Use \`foo
-		#bar\` and <!-- comment
+		#bar\`
+		# Heading`,
+		errors: [
+			{
+				messageId: "missingSpace",
+				data: { position: "after" },
+				line: 3,
+				column: 1,
+				endLine: 3,
+				endColumn: 3,
+			},
+		],
+	},
+	{
+		code: dedent`Use <!-- comment
+		#baz -->
+		#Heading`,
+		output: dedent`Use <!-- comment
 		#baz -->
 		# Heading`,
 		errors: [
 			{
 				messageId: "missingSpace",
 				data: { position: "after" },
-				line: 4,
+				line: 3,
 				column: 1,
-				endLine: 4,
+				endLine: 3,
 				endColumn: 3,
 			},
 		],
@@ -1314,59 +1342,42 @@ const invalidTests = [
 			},
 		],
 	},
+	{
+		code: dedent`Use ~~foo
+		#qux~~.`,
+		output: dedent`Use ~~foo
+		# qux~~.`,
+		language: "markdown/commonmark",
+		errors: [
+			{
+				messageId: "missingSpace",
+				data: { position: "after" },
+				line: 2,
+				column: 1,
+				endLine: 2,
+				endColumn: 3,
+			},
+		],
+	},
+	{
+		code: "# Heading https://example.com/#",
+		output: "# Heading https://example.com/ #",
+		language: "markdown/commonmark",
+		options: [{ checkClosedHeadings: true }],
+		errors: [
+			{
+				messageId: "missingSpace",
+				data: { position: "before" },
+				line: 1,
+				column: 30,
+				endLine: 1,
+				endColumn: 32,
+			},
+		],
+	},
 ];
 
-describe("markdown/gfm", () => {
-	gfmRuleTester.run("no-missing-atx-heading-space", rule, {
-		valid: [
-			...validHeadings,
-			dedent`Use ~~foo
-			#qux~~.`,
-			{
-				code: "# Heading https://example.com/#",
-				options: [{ checkClosedHeadings: true }],
-			},
-		],
-		invalid: invalidTests,
-	});
-});
-
-describe("markdown/commonmark", () => {
-	commonmarkRuleTester.run("no-missing-atx-heading-space", rule, {
-		valid: validHeadings,
-		invalid: [
-			...invalidTests,
-			{
-				code: dedent`Use ~~foo
-				#qux~~.`,
-				output: dedent`Use ~~foo
-				# qux~~.`,
-				errors: [
-					{
-						messageId: "missingSpace",
-						data: { position: "after" },
-						line: 2,
-						column: 1,
-						endLine: 2,
-						endColumn: 3,
-					},
-				],
-			},
-			{
-				code: "# Heading https://example.com/#",
-				output: "# Heading https://example.com/ #",
-				options: [{ checkClosedHeadings: true }],
-				errors: [
-					{
-						messageId: "missingSpace",
-						data: { position: "before" },
-						line: 1,
-						column: 30,
-						endLine: 1,
-						endColumn: 32,
-					},
-				],
-			},
-		],
-	});
+ruleTester.run("no-missing-atx-heading-space", rule, {
+	valid: validHeadings,
+	invalid: invalidTests,
 });
