@@ -303,6 +303,14 @@ const validHeadings = [
 		options: [{ checkClosedHeadings: true }],
 	},
 	"See [https://example.com/#]",
+	dedent`> Use \`foo
+	#bar\`.`,
+	dedent`- Use \`foo
+	#bar\`.`,
+	dedent`[^1]: Use \`foo
+	#bar\`.
+
+	Note[^1]`,
 ];
 
 //------------------------------------------------------------------------------
