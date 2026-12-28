@@ -8,9 +8,8 @@
  *
  * - When entering an `Html` node that is a child of a `Heading`, `Paragraph` or `TableCell`,
  *   we check whether it is an opening or closing tag.
- *   If we encounter an opening tag, we store the tag name and set `lastTagName`.
- *   (`lastTagName` serves as a state to represent whether we're between opening and closing HTML tags.)
- *   If we encounter a closing tag, we reset the stored tag name and `tempLinkNodes`.
+ *   If we encounter an opening tag, we push its name and the current `tempLinkNodes` length onto `openTags`.
+ *   If we encounter a matching closing tag, we pop back to that tag and truncate `tempLinkNodes` to its saved length.
  *
  * - When entering a `Link` node that is a child of a `Heading`, `Paragraph` or `TableCell`,
  *   we check whether it is between opening and closing HTML tags.

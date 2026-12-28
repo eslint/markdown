@@ -78,6 +78,7 @@ ruleTester.run("no-bare-urls", rule, {
 		"<span><br> https://example.com</span>",
 		"<span>hi <span>https://example.com</span>",
 		"<span></other> https://example.com</span>",
+		"text <div><code>https://example.com</code>",
 	],
 	invalid: [
 		{
@@ -709,6 +710,19 @@ ruleTester.run("no-bare-urls", rule, {
 					column: 9,
 					endLine: 1,
 					endColumn: 28,
+				},
+			],
+		},
+		{
+			code: "text <div> https://first.example <span> https://second.example </span>",
+			output: "text <div> <https://first.example> <span> https://second.example </span>",
+			errors: [
+				{
+					messageId: "bareUrl",
+					line: 1,
+					column: 12,
+					endLine: 1,
+					endColumn: 33,
 				},
 			],
 		},
