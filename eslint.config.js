@@ -8,6 +8,7 @@ import eslintPlugin from "eslint-plugin-eslint-plugin";
 import markdown from "./src/index.js";
 import { defineConfig, globalIgnores } from "eslint/config";
 import json from "@eslint/json";
+import tsParser from "@typescript-eslint/parser";
 
 //-----------------------------------------------------------------------------
 // Helpers
@@ -29,14 +30,22 @@ export default defineConfig([
 	),
 
 	...eslintConfigESLint.map(config => ({
-		files: ["**/*.js"],
+		files: ["**/*.{js,mjs,ts,cts}"],
 		...config,
 	})),
 	{
-		name: "markdown/js",
-		files: ["**/*.js"],
+		name: "markdown/common",
+		files: ["**/*.{js,mjs,ts,cts}"],
 		rules: {
 			"no-undefined": "off",
+		},
+	},
+	{
+		name: "markdown/ts",
+		files: ["**/*.{ts,cts}"],
+		languageOptions: { parser: tsParser },
+		rules: {
+			"no-unused-vars": "off",
 		},
 	},
 	{
@@ -54,7 +63,7 @@ export default defineConfig([
 	},
 	{
 		name: "markdown/tests",
-		files: ["tests/**/*.js"],
+		files: ["tests/**/*.{js,ts,cts}"],
 		languageOptions: {
 			globals: {
 				...globals.mocha,
@@ -62,6 +71,16 @@ export default defineConfig([
 		},
 		rules: {
 			"no-underscore-dangle": "off",
+		},
+	},
+	{
+		name: "markdown/type-tests",
+		files: ["tests/types/**/*.{ts,cts}"],
+		rules: {
+			"jsdoc/require-jsdoc": "off",
+			"no-lone-blocks": "off",
+			"no-new": "off",
+			"no-unused-expressions": "off",
 		},
 	},
 	{
