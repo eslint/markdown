@@ -1129,6 +1129,28 @@ describe("processor", () => {
 							text: "let",
 						});
 					});
+
+					it(`should map a multiline fix in a blockquote (${JSON.stringify(eol)})`, () => {
+						const md = ["> ```js", "> var x = 1", "> ```"].join(
+							eol,
+						);
+						const [block] = processor.preprocess(prefix + md);
+						const jsIndex = block.text.indexOf("var");
+						const mdIndex = md.indexOf("var");
+
+						const fix = {
+							range: [jsIndex, jsIndex + 3],
+							text: ["// comment", "let"].join(eol),
+						};
+						const [result] = processor.postprocess([
+							[{ line: 1, column: 1, fix }],
+						]);
+
+						assert.deepStrictEqual(result?.fix, {
+							range: [mdIndex, mdIndex + 3],
+							text: ["// comment", "> let"].join(eol),
+						});
+					});
 				}
 			});
 		});
