@@ -345,8 +345,8 @@ const invalidLanguageOptions2: MarkdownLanguageOptions = {
 			"math:exit": (...args) => testVisitor<Math>(...args),
 
 			// Unknown selectors allowed
-			"heading[depth=1]"(node: Node, parent?: ParentNode) {},
-			"randomSelector:exit"(node: Node, parent?: ParentNode) {},
+			"heading[depth=1]"(node: Node, parent?: Parent) {},
+			"randomSelector:exit"(node: Node, parent?: Parent) {},
 		};
 	},
 });

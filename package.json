@@ -41,7 +41,7 @@
     "pre-commit": "lint-staged"
   },
   "lint-staged": {
-    "*.js": [
+    "*.{js,mjs,ts,cts}": [
       "eslint --fix",
       "prettier --write"
     ],
@@ -49,7 +49,7 @@
       "eslint --fix",
       "eslint --fix -c eslint.config-content.js"
     ],
-    "!(*.{js,md})": "prettier --write --ignore-unknown",
+    "!(*.{js,mjs,ts,cts,md})": "prettier --write --ignore-unknown",
     "{src/rules/*.js,tools/update-rules-docs.js,README.md}": [
       "npm run build:update-rules-docs",
       "git add README.md"
@@ -84,6 +84,7 @@
     "@eslint/json": "^2.1.2",
     "@types/mdast": "^4.0.4",
     "@types/unist": "^3.0.3",
+    "@typescript-eslint/parser": "^8.79.0",
     "c8": "^12.0.0",
     "dedent": "^1.7.1",
     "eslint": "^10.15.0",
