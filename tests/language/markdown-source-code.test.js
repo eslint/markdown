@@ -462,6 +462,22 @@ describe("MarkdownSourceCode", () => {
 			assert.strictEqual(directives[4].value, "markdown/no-html");
 			assert.strictEqual(directives[4].justification, "ok here");
 		});
+
+		it("should recognize an eslint-disable-next-line directive immediately after `<!-->`", () => {
+			const text =
+				"<!--><!-- eslint-disable-next-line markdown/no-html -->\n<div>";
+			const markdownSourceCode = new MarkdownSourceCode({
+				text,
+				ast: fromMarkdown(text),
+			});
+			const { problems, directives } =
+				markdownSourceCode.getDisableDirectives();
+
+			assert.strictEqual(problems.length, 0);
+			assert.strictEqual(directives.length, 1);
+			assert.strictEqual(directives[0].type, "disable-next-line");
+			assert.strictEqual(directives[0].value, "markdown/no-html");
+		});
 	});
 
 	describe("applyInlineConfig()", () => {
