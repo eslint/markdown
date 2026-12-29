@@ -34,8 +34,8 @@ export default defineConfig([
 		...config,
 	})),
 	{
-		name: "markdown/js",
-		files: ["**/*.{js,mjs}"],
+		name: "markdown/common",
+		files: ["**/*.{js,mjs,ts,cts}"],
 		rules: {
 			"no-undefined": "off",
 		},
@@ -45,7 +45,6 @@ export default defineConfig([
 		files: ["**/*.{ts,cts}"],
 		languageOptions: { parser: tsParser },
 		rules: {
-			"no-undefined": "off",
 			"no-unused-vars": "off",
 		},
 	},
