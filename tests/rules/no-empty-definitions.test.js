@@ -45,6 +45,8 @@ ruleTester.run("no-empty-definitions", rule, {
 		"[^foo]: content <!-- comment -->",
 		"[^foo]: <!-- comment --> content",
 		"[^foo]: <!-- comment --> content <!-- comment -->",
+		"[^foo]: <!--> content <!-- comment -->",
+		"[^foo]: <!---> content <!-- comment -->",
 		dedent`
 		[^foo]: <!-- comm
 		    ent --> content <!-- comment -->
@@ -381,6 +383,32 @@ ruleTester.run("no-empty-definitions", rule, {
 					column: 1,
 					endLine: 2,
 					endColumn: 29,
+				},
+			],
+		},
+		{
+			code: "[^foo]: <!-->",
+			errors: [
+				{
+					messageId: "emptyFootnoteDefinition",
+					data: { identifier: "foo", label: "foo" },
+					line: 1,
+					column: 1,
+					endLine: 1,
+					endColumn: 14,
+				},
+			],
+		},
+		{
+			code: "[^foo]: <!--->",
+			errors: [
+				{
+					messageId: "emptyFootnoteDefinition",
+					data: { identifier: "foo", label: "foo" },
+					line: 1,
+					column: 1,
+					endLine: 1,
+					endColumn: 15,
 				},
 			],
 		},

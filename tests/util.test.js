@@ -145,5 +145,12 @@ describe("util", () => {
 			assert.strictEqual(input.length, result.length);
 			assert.strictEqual(result, `Hello${" ".repeat(16)}World`);
 		});
+
+		it("should preserve text between short HTML comments and a regular comment", () => {
+			assert.strictEqual(
+				stripHtmlComments("a<!-->b<!--->c<!--d-->e"),
+				"a     b      c        e",
+			);
+		});
 	});
 });

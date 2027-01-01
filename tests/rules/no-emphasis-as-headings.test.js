@@ -669,6 +669,30 @@ ruleTester.run("no-emphasis-as-headings", rule, {
 			],
 		},
 		{
+			code: "*foo<!-->* <!-->",
+			errors: [
+				{
+					messageId: "noEmphasisAsHeadings",
+					line: 1,
+					column: 1,
+					endLine: 1,
+					endColumn: 11,
+				},
+			],
+		},
+		{
+			code: "*foo<!--->* <!--->",
+			errors: [
+				{
+					messageId: "noEmphasisAsHeadings",
+					line: 1,
+					column: 1,
+					endLine: 1,
+					endColumn: 12,
+				},
+			],
+		},
+		{
 			code: "*foo*&#32;",
 			errors: [
 				{

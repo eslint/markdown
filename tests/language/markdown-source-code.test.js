@@ -391,6 +391,34 @@ describe("MarkdownSourceCode", () => {
 
 			/* eslint-enable no-restricted-properties -- Needed to avoid extra asserts. */
 		});
+
+		it("should extract a config comment immediately after `<!-->`", () => {
+			const text = "<!--><!-- eslint-disable no-console -->";
+			const markdownSourceCode = new MarkdownSourceCode({
+				text,
+				ast: fromMarkdown(text),
+			});
+			const nodes = markdownSourceCode.getInlineConfigNodes();
+
+			assert.strictEqual(nodes.length, 1);
+			assert.strictEqual(nodes[0].value, "eslint-disable no-console");
+			assert.strictEqual(nodes[0].position.start.offset, 5);
+			assert.strictEqual(nodes[0].position.end.offset, text.length);
+		});
+
+		it("should extract a config comment immediately after `<!--->`", () => {
+			const text = "<!---><!-- eslint-disable no-console -->";
+			const markdownSourceCode = new MarkdownSourceCode({
+				text,
+				ast: fromMarkdown(text),
+			});
+			const nodes = markdownSourceCode.getInlineConfigNodes();
+
+			assert.strictEqual(nodes.length, 1);
+			assert.strictEqual(nodes[0].value, "eslint-disable no-console");
+			assert.strictEqual(nodes[0].position.start.offset, 6);
+			assert.strictEqual(nodes[0].position.end.offset, text.length);
+		});
 	});
 
 	describe("getDisableDirectives()", () => {
@@ -433,6 +461,22 @@ describe("MarkdownSourceCode", () => {
 			assert.strictEqual(directives[4].type, "disable");
 			assert.strictEqual(directives[4].value, "markdown/no-html");
 			assert.strictEqual(directives[4].justification, "ok here");
+		});
+
+		it("should recognize an eslint-disable-next-line directive immediately after `<!-->`", () => {
+			const text =
+				"<!--><!-- eslint-disable-next-line markdown/no-html -->\n<div>";
+			const markdownSourceCode = new MarkdownSourceCode({
+				text,
+				ast: fromMarkdown(text),
+			});
+			const { problems, directives } =
+				markdownSourceCode.getDisableDirectives();
+
+			assert.strictEqual(problems.length, 0);
+			assert.strictEqual(directives.length, 1);
+			assert.strictEqual(directives[0].type, "disable-next-line");
+			assert.strictEqual(directives[0].value, "markdown/no-html");
 		});
 	});
 
