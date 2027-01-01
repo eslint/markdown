@@ -8,9 +8,8 @@
  *
  * - When entering an `Html` node that is a child of a `Heading`, `Paragraph` or `TableCell`,
  *   we check whether it is an opening or closing tag.
- *   If we encounter an opening tag, we store the tag name and set `lastTagName`.
- *   (`lastTagName` serves as a state to represent whether we're between opening and closing HTML tags.)
- *   If we encounter a closing tag, we reset the stored tag name and `tempLinkNodes`.
+ *   If we encounter an opening tag, we push its name and the current `tempLinkNodes` length onto `openTags`.
+ *   If we encounter a matching closing tag, we pop back to that tag and truncate `tempLinkNodes` to its saved length.
  *
  * - When entering a `Link` node that is a child of a `Heading`, `Paragraph` or `TableCell`,
  *   we check whether it is between opening and closing HTML tags.
@@ -103,16 +102,20 @@ export default /** @satisfies {NoBareUrlsRuleDefinition} */ ({
 		 */
 		const tempLinkNodes = [];
 
-		/** @type {string | null} */
-		let lastTagName = null;
+		/** @type {Array<{ name: string, linkCount: number }>} */
+		const openTags = [];
+
+		/** @type {Map<string, number>} */
+		const openTagCounts = new Map();
 
 		/**
-		 * Resets `tempLinkNodes` and `lastTagName`
+		 * Resets `tempLinkNodes`, `openTags`, and `openTagCounts`
 		 * @returns {void}
 		 */
 		function reset() {
 			tempLinkNodes.length = 0;
-			lastTagName = null;
+			openTags.length = 0;
+			openTagCounts.clear();
 		}
 
 		return {
@@ -125,19 +128,38 @@ export default /** @satisfies {NoBareUrlsRuleDefinition} */ ({
 					return;
 				}
 
-				if (!tagInfo.isClosing && lastTagName === null) {
-					lastTagName = tagInfo.name;
+				if (!tagInfo.isClosing) {
+					openTags.push({
+						name: tagInfo.name,
+						linkCount: tempLinkNodes.length,
+					});
+					openTagCounts.set(
+						tagInfo.name,
+						(openTagCounts.get(tagInfo.name) ?? 0) + 1,
+					);
+					return;
 				}
 
-				if (tagInfo.isClosing && lastTagName === tagInfo.name) {
-					reset();
+				if (!openTagCounts.get(tagInfo.name)) {
+					return;
 				}
+
+				let tag;
+				do {
+					tag = openTags.pop();
+					openTagCounts.set(
+						tag.name,
+						openTagCounts.get(tag.name) - 1,
+					);
+				} while (tag.name !== tagInfo.name);
+
+				tempLinkNodes.length = tag.linkCount;
 			},
 
 			":matches(heading, paragraph, tableCell) link"(
 				/** @type {Link} */ node,
 			) {
-				if (lastTagName !== null) {
+				if (openTags.length > 0) {
 					tempLinkNodes.push(node);
 				} else {
 					linkNodes.push(node);
