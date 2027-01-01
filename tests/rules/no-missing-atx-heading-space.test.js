@@ -253,6 +253,64 @@ const validHeadings = [
 		code: "# #",
 		options: [{ checkClosedHeadings: true }],
 	},
+
+	// 16. Multiline inline syntax and closed heading URLs containing hash symbols
+	dedent`Use \`foo
+	#bar\`.`,
+	dedent`Use [link
+	#baz](https://example.com).`,
+	dedent`Use <!-- comment
+	#qux -->.`,
+	"Use `foo\r\n#bar`.",
+	"Use [link\r\n#baz](https://example.com).",
+	"Use <!-- comment\r\n#qux -->.",
+	dedent`See [link](https://example.com "title
+	#not-heading").`,
+	dedent`See ![alt
+	#not-heading](https://example.com/img.png).`,
+	dedent`See [link
+	#not-heading][ref].
+
+	[ref]: https://example.com`,
+	dedent`See ![alt
+	#not-heading][img].
+
+	[img]: https://example.com/img.png`,
+	dedent`Text <a title="foo
+	#bar">link</a>.`,
+	dedent`Use *foo
+	#bar*.`,
+	dedent`Use **foo
+	#baz**.`,
+	dedent`Use ~~foo
+	#qux~~.`,
+	{
+		code: dedent`Math $a +
+		#b$ here.`,
+		languageOptions: { math: true },
+	},
+	{
+		code: "# Heading <https://example.com/#>",
+		options: [{ checkClosedHeadings: true }],
+	},
+	{
+		code: "# Heading <https://example.com/#>",
+		language: "markdown/commonmark",
+		options: [{ checkClosedHeadings: true }],
+	},
+	{
+		code: "# Heading https://example.com/#",
+		options: [{ checkClosedHeadings: true }],
+	},
+	"See [https://example.com/#]",
+	dedent`> Use \`foo
+	#bar\`.`,
+	dedent`- Use \`foo
+	#bar\`.`,
+	dedent`[^1]: Use \`foo
+	#bar\`.
+
+	Note[^1]`,
 ];
 
 //------------------------------------------------------------------------------
@@ -1183,6 +1241,145 @@ const invalidTests = [
 				column: 26,
 				endLine: 2,
 				endColumn: 28,
+			},
+		],
+	},
+	{
+		code: "#`code`",
+		output: "# `code`",
+		errors: [
+			{
+				messageId: "missingSpace",
+				data: { position: "after" },
+				line: 1,
+				column: 1,
+				endLine: 1,
+				endColumn: 3,
+			},
+		],
+	},
+	{
+		code: "#[link](https://example.com)",
+		output: "# [link](https://example.com)",
+		errors: [
+			{
+				messageId: "missingSpace",
+				data: { position: "after" },
+				line: 1,
+				column: 1,
+				endLine: 1,
+				endColumn: 3,
+			},
+		],
+	},
+	{
+		code: dedent`Use \`foo
+		#bar\`
+		#Heading`,
+		output: dedent`Use \`foo
+		#bar\`
+		# Heading`,
+		errors: [
+			{
+				messageId: "missingSpace",
+				data: { position: "after" },
+				line: 3,
+				column: 1,
+				endLine: 3,
+				endColumn: 3,
+			},
+		],
+	},
+	{
+		code: dedent`Use <!-- comment
+		#baz -->
+		#Heading`,
+		output: dedent`Use <!-- comment
+		#baz -->
+		# Heading`,
+		errors: [
+			{
+				messageId: "missingSpace",
+				data: { position: "after" },
+				line: 3,
+				column: 1,
+				endLine: 3,
+				endColumn: 3,
+			},
+		],
+	},
+	{
+		code: "Line 1\\\n#Heading",
+		output: "Line 1\\\n# Heading",
+		errors: [
+			{
+				messageId: "missingSpace",
+				data: { position: "after" },
+				line: 2,
+				column: 1,
+				endLine: 2,
+				endColumn: 3,
+			},
+		],
+	},
+	{
+		code: "*foo\n#Heading",
+		output: "*foo\n# Heading",
+		errors: [
+			{
+				messageId: "missingSpace",
+				data: { position: "after" },
+				line: 2,
+				column: 1,
+				endLine: 2,
+				endColumn: 3,
+			},
+		],
+	},
+	{
+		code: "#www.example.com",
+		output: "# www.example.com",
+		errors: [
+			{
+				messageId: "missingSpace",
+				data: { position: "after" },
+				line: 1,
+				column: 1,
+				endLine: 1,
+				endColumn: 3,
+			},
+		],
+	},
+	{
+		code: dedent`Use ~~foo
+		#qux~~.`,
+		output: dedent`Use ~~foo
+		# qux~~.`,
+		language: "markdown/commonmark",
+		errors: [
+			{
+				messageId: "missingSpace",
+				data: { position: "after" },
+				line: 2,
+				column: 1,
+				endLine: 2,
+				endColumn: 3,
+			},
+		],
+	},
+	{
+		code: "# Heading https://example.com/#",
+		output: "# Heading https://example.com/ #",
+		language: "markdown/commonmark",
+		options: [{ checkClosedHeadings: true }],
+		errors: [
+			{
+				messageId: "missingSpace",
+				data: { position: "before" },
+				line: 1,
+				column: 30,
+				endLine: 1,
+				endColumn: 32,
 			},
 		],
 	},
