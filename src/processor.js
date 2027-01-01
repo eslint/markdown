@@ -657,7 +657,7 @@ function postprocess(messages, filename) {
 export const processor = {
 	meta: {
 		name: "@eslint/markdown/markdown",
-		version: "9.1.0", // x-release-please-version
+		version: "9.1.1", // x-release-please-version
 	},
 	preprocess,
 	postprocess,

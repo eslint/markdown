@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.1.1](https://github.com/eslint/markdown/compare/v9.1.0...v9.1.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* update `mdast-util-from-markdown` to `2.1.0` ([#797](https://github.com/eslint/markdown/issues/797)) ([9e9ad7b](https://github.com/eslint/markdown/commit/9e9ad7bfcc438f51dda6bafdb456462a23f0f292))
+
 ## [9.1.0](https://github.com/eslint/markdown/compare/v9.0.0...v9.1.0) (2026-12-19)
 
 
