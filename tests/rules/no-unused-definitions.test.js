@@ -244,6 +244,7 @@ Mercury[^mercury]
 			code: `
 [mercury]: https://example.com/mercury/
 `,
+			output: null,
 			errors: [
 				{
 					messageId: "unusedDefinition",
@@ -252,6 +253,14 @@ Mercury[^mercury]
 					column: 1,
 					endLine: 2,
 					endColumn: 40,
+					suggestions: [
+						{
+							messageId: "removeUnusedDefinition",
+							output: `
+
+`,
+						},
+					],
 				},
 			],
 		},
@@ -260,6 +269,7 @@ Mercury[^mercury]
 			code: `
 [Mercury]: https://example.com/mercury/
 `,
+			output: null,
 			errors: [
 				{
 					messageId: "unusedDefinition",
@@ -268,6 +278,14 @@ Mercury[^mercury]
 					column: 1,
 					endLine: 2,
 					endColumn: 40,
+					suggestions: [
+						{
+							messageId: "removeUnusedDefinition",
+							output: `
+
+`,
+						},
+					],
 				},
 			],
 		},
@@ -276,6 +294,7 @@ Mercury[^mercury]
 			code: `
 [  Mercury  ]: https://example.com/mercury/
 `,
+			output: null,
 			errors: [
 				{
 					messageId: "unusedDefinition",
@@ -284,6 +303,14 @@ Mercury[^mercury]
 					column: 1,
 					endLine: 2,
 					endColumn: 44,
+					suggestions: [
+						{
+							messageId: "removeUnusedDefinition",
+							output: `
+
+`,
+						},
+					],
 				},
 			],
 		},
@@ -294,6 +321,7 @@ Mercury[^mercury]
 [mercury]: https://example.com/venus/
 [mercury]: https://example.com/earth/
 `,
+			output: null,
 			errors: [
 				{
 					messageId: "unusedDefinition",
@@ -302,6 +330,16 @@ Mercury[^mercury]
 					column: 1,
 					endLine: 2,
 					endColumn: 40,
+					suggestions: [
+						{
+							messageId: "removeUnusedDefinition",
+							output: `
+
+[mercury]: https://example.com/venus/
+[mercury]: https://example.com/earth/
+`,
+						},
+					],
 				},
 				{
 					messageId: "unusedDefinition",
@@ -310,6 +348,16 @@ Mercury[^mercury]
 					column: 1,
 					endLine: 3,
 					endColumn: 38,
+					suggestions: [
+						{
+							messageId: "removeUnusedDefinition",
+							output: `
+[mercury]: https://example.com/mercury/
+
+[mercury]: https://example.com/earth/
+`,
+						},
+					],
 				},
 				{
 					messageId: "unusedDefinition",
@@ -318,6 +366,16 @@ Mercury[^mercury]
 					column: 1,
 					endLine: 4,
 					endColumn: 38,
+					suggestions: [
+						{
+							messageId: "removeUnusedDefinition",
+							output: `
+[mercury]: https://example.com/mercury/
+[mercury]: https://example.com/venus/
+
+`,
+						},
+					],
 				},
 			],
 		},
@@ -326,6 +384,7 @@ Mercury[^mercury]
 			code: `
 [mercury]: https://example.com/mercury/
 `,
+			output: null,
 			options: [
 				{
 					allowDefinitions: ["venus"],
@@ -341,6 +400,56 @@ Mercury[^mercury]
 					column: 1,
 					endLine: 2,
 					endColumn: 40,
+					suggestions: [
+						{
+							messageId: "removeUnusedDefinition",
+							output: `
+
+`,
+						},
+					],
+				},
+			],
+		},
+
+		{
+			code: "- [mercury]: https://example.com/mercury/",
+			output: null,
+			errors: [
+				{
+					messageId: "unusedDefinition",
+					data: { identifier: "mercury", label: "mercury" },
+					line: 1,
+					column: 3,
+					endLine: 1,
+					endColumn: 42,
+					suggestions: [
+						{
+							messageId: "removeUnusedDefinition",
+							output: "- ",
+						},
+					],
+				},
+			],
+		},
+
+		{
+			code: "> [mercury]: https://example.com/mercury/",
+			output: null,
+			errors: [
+				{
+					messageId: "unusedDefinition",
+					data: { identifier: "mercury", label: "mercury" },
+					line: 1,
+					column: 3,
+					endLine: 1,
+					endColumn: 42,
+					suggestions: [
+						{
+							messageId: "removeUnusedDefinition",
+							output: "> ",
+						},
+					],
 				},
 			],
 		},
@@ -349,6 +458,7 @@ Mercury[^mercury]
 			code: `
 [^mercury]: Hello, Mercury!
 `,
+			output: null,
 			errors: [
 				{
 					messageId: "unusedFootnoteDefinition",
@@ -357,6 +467,14 @@ Mercury[^mercury]
 					column: 1,
 					endLine: 2,
 					endColumn: 28,
+					suggestions: [
+						{
+							messageId: "removeUnusedFootnoteDefinition",
+							output: `
+
+`,
+						},
+					],
 				},
 			],
 		},
@@ -365,6 +483,7 @@ Mercury[^mercury]
 			code: `
 [^Mercury]: Hello, Mercury!
 `,
+			output: null,
 			errors: [
 				{
 					messageId: "unusedFootnoteDefinition",
@@ -373,6 +492,14 @@ Mercury[^mercury]
 					column: 1,
 					endLine: 2,
 					endColumn: 28,
+					suggestions: [
+						{
+							messageId: "removeUnusedFootnoteDefinition",
+							output: `
+
+`,
+						},
+					],
 				},
 			],
 		},
@@ -383,6 +510,7 @@ Mercury[^mercury]
 [^mercury]: Hello, Venus!
 [^mercury]: Hello, Earth!
 `,
+			output: null,
 			errors: [
 				{
 					messageId: "unusedFootnoteDefinition",
@@ -391,6 +519,16 @@ Mercury[^mercury]
 					column: 1,
 					endLine: 2,
 					endColumn: 28,
+					suggestions: [
+						{
+							messageId: "removeUnusedFootnoteDefinition",
+							output: `
+
+[^mercury]: Hello, Venus!
+[^mercury]: Hello, Earth!
+`,
+						},
+					],
 				},
 				{
 					messageId: "unusedFootnoteDefinition",
@@ -399,6 +537,16 @@ Mercury[^mercury]
 					column: 1,
 					endLine: 3,
 					endColumn: 26,
+					suggestions: [
+						{
+							messageId: "removeUnusedFootnoteDefinition",
+							output: `
+[^mercury]: Hello, Mercury!
+
+[^mercury]: Hello, Earth!
+`,
+						},
+					],
 				},
 				{
 					messageId: "unusedFootnoteDefinition",
@@ -407,6 +555,16 @@ Mercury[^mercury]
 					column: 1,
 					endLine: 4,
 					endColumn: 26,
+					suggestions: [
+						{
+							messageId: "removeUnusedFootnoteDefinition",
+							output: `
+[^mercury]: Hello, Mercury!
+[^mercury]: Hello, Venus!
+
+`,
+						},
+					],
 				},
 			],
 		},
@@ -415,6 +573,7 @@ Mercury[^mercury]
 			code: `
 [^mercury]: Hello, Mercury!
 `,
+			output: null,
 			options: [
 				{
 					allowDefinitions: ["mercury"],
@@ -430,6 +589,14 @@ Mercury[^mercury]
 					column: 1,
 					endLine: 2,
 					endColumn: 28,
+					suggestions: [
+						{
+							messageId: "removeUnusedFootnoteDefinition",
+							output: `
+
+`,
+						},
+					],
 				},
 			],
 		},
@@ -438,6 +605,7 @@ Mercury[^mercury]
 			code: `
 [^mercury]: Hello, Mercury!
 `,
+			output: null,
 			options: [
 				{
 					checkFootnoteDefinitions: true,
@@ -452,6 +620,56 @@ Mercury[^mercury]
 					column: 1,
 					endLine: 2,
 					endColumn: 28,
+					suggestions: [
+						{
+							messageId: "removeUnusedFootnoteDefinition",
+							output: `
+
+`,
+						},
+					],
+				},
+			],
+		},
+
+		{
+			code: "- [^mercury]: Hello, Mercury!",
+			output: null,
+			errors: [
+				{
+					messageId: "unusedFootnoteDefinition",
+					data: { identifier: "mercury", label: "mercury" },
+					line: 1,
+					column: 3,
+					endLine: 1,
+					endColumn: 30,
+					suggestions: [
+						{
+							messageId: "removeUnusedFootnoteDefinition",
+							output: "- ",
+						},
+					],
+				},
+			],
+		},
+
+		{
+			code: "> [^mercury]: Hello, Mercury!",
+			output: null,
+			errors: [
+				{
+					messageId: "unusedFootnoteDefinition",
+					data: { identifier: "mercury", label: "mercury" },
+					line: 1,
+					column: 3,
+					endLine: 1,
+					endColumn: 30,
+					suggestions: [
+						{
+							messageId: "removeUnusedFootnoteDefinition",
+							output: "> ",
+						},
+					],
 				},
 			],
 		},
@@ -473,6 +691,7 @@ I am living on [Earth][earth] and I am going to [Mars][mars].
 
 [mercury]: https://example.com/venus/
 `,
+			output: null,
 			errors: [
 				{
 					messageId: "unusedDefinition",
@@ -481,6 +700,27 @@ I am living on [Earth][earth] and I am going to [Mars][mars].
 					column: 1,
 					endLine: 11,
 					endColumn: 40,
+					suggestions: [
+						{
+							messageId: "removeUnusedDefinition",
+							output: `
+Hello, [Mercury][mercury]!
+I am living on [Earth][earth] and I am going to [Mars][mars].
+
+[mercury]: https://example.com/mercury/
+[earth]: https://example.com/earth/
+[mars]: https://example.com/mars/
+
+[//]: # (comment about mars)
+
+
+
+[//]: # (comment about jupiter)
+
+[mercury]: https://example.com/venus/
+`,
+						},
+					],
 				},
 			],
 		},
