@@ -8,6 +8,7 @@
 //-----------------------------------------------------------------------------
 
 import { fromMarkdown } from "mdast-util-from-markdown";
+import { lineEndingPattern } from "./util.js";
 
 //-----------------------------------------------------------------------------
 // Type Definitions
@@ -40,6 +41,7 @@ const HTML_COMMENT_END = "-->";
 const JS_COMMENT_START = "/*";
 const JS_COMMENT_END = "*/";
 
+const globalLineEndingPattern = new RegExp(lineEndingPattern, "gu");
 const unusedDirectiveMessagePattern =
 	/^Unused eslint-(?:disable|enable) directive/u;
 
@@ -124,9 +126,28 @@ function getCommentPosition(node, comment) {
 	};
 }
 
-// Before a code block, blockquote characters (`>`) are also considered
-// "whitespace".
-const leadingWhitespaceRegex = /^[>\s]*/u;
+/**
+ * Splits text into lines, keeping each line ending for offset calculations.
+ * @param {string} text The text to split.
+ * @returns {string[]} The lines, including any trailing empty line.
+ */
+function splitLines(text) {
+	const lines = [];
+	let start = 0;
+
+	for (const match of text.matchAll(globalLineEndingPattern)) {
+		const end = match.index + match[0].length;
+		lines.push(text.slice(start, end));
+		start = end;
+	}
+
+	lines.push(text.slice(start));
+
+	return lines;
+}
+
+// Include blockquote markers in the indentation, but never line endings.
+const leadingWhitespaceRegex = /^[> \t]*/u;
 
 /**
  * Gets the offset for the first column of the node's first line in the
@@ -200,7 +221,7 @@ function getBlockRangeMap(text, node, comments) {
 	 * line.
 	 */
 	const code = text.slice(startOffset, node.position.end.offset);
-	const lines = code.split("\n");
+	const lines = splitLines(code);
 
 	/*
 	 * The parser trims leading whitespace from each line of code within the
@@ -241,7 +262,7 @@ function getBlockRangeMap(text, node, comments) {
 	 * actual code. The first line of the block is always the opening fence, so
 	 * the code begins on the second line.
 	 */
-	let mdOffset = startOffset + lines[0].length + 1;
+	let mdOffset = startOffset + lines[0].length;
 
 	/*
 	 * For each line, determine how much leading whitespace was trimmed due to
@@ -267,10 +288,9 @@ function getBlockRangeMap(text, node, comments) {
 			md: mdOffset + trimLength - jsOffset,
 		});
 
-		// Accumulate the current line in the offsets, and don't forget the
-		// newline.
-		mdOffset += line.length + 1;
-		jsOffset += line.length - trimLength + 1;
+		// Accumulate the current line in the offsets.
+		mdOffset += line.length;
+		jsOffset += line.length - trimLength;
 	}
 
 	return rangeMap;
@@ -293,15 +313,15 @@ function getBlockRangeMap(text, node, comments) {
  */
 function getCommentRangeMap(text, comment, jsOffset) {
 	const { start, end } = comment.position;
-	const jsLines = comment.text
-		.slice(JS_COMMENT_START.length, -JS_COMMENT_END.length)
-		.split("\n");
-	const mdLines = text
-		.slice(
+	const jsLines = splitLines(
+		comment.text.slice(JS_COMMENT_START.length, -JS_COMMENT_END.length),
+	);
+	const mdLines = splitLines(
+		text.slice(
 			start.offset + HTML_COMMENT_START.length,
 			end.offset - HTML_COMMENT_END.length,
-		)
-		.split("\n");
+		),
+	);
 
 	let jsLineStart = jsOffset + JS_COMMENT_START.length;
 	let mdDelta = start.offset + HTML_COMMENT_START.length - jsLineStart;
@@ -309,7 +329,7 @@ function getCommentRangeMap(text, comment, jsOffset) {
 	const rangeMap = [{ js: jsLineStart, md: mdDelta }];
 
 	for (let i = 1; i < jsLines.length; i++) {
-		jsLineStart += jsLines[i - 1].length + 1;
+		jsLineStart += jsLines[i - 1].length;
 		mdDelta += mdLines[i].length - jsLines[i].length;
 
 		rangeMap.push({ js: jsLineStart, md: mdDelta });
@@ -531,7 +551,10 @@ function adjustFix(block, fix) {
 		range: /** @type {SourceRange} */ (
 			fix.range.map(range => mapOffset(block.rangeMap, range))
 		),
-		text: fix.text.replace(/\n/gu, `\n${block.baseIndentText}`),
+		text: fix.text.replace(
+			globalLineEndingPattern,
+			`$&${block.baseIndentText}`,
+		),
 	};
 }
 
@@ -548,12 +571,12 @@ function adjustBlock(block, text) {
 	let jsOffset = 0;
 
 	for (const comment of block.comments) {
-		const commentLines = comment.text.split("\n").length;
 		const mapping = {
 			comment,
 			jsOffset,
 			rangeMap: getCommentRangeMap(text, comment, jsOffset),
 		};
+		const commentLines = mapping.rangeMap.length;
 
 		for (let i = 0; i < commentLines; i++) {
 			commentMappings.set(currentLine + i, mapping);
